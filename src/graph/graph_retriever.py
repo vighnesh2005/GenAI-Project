@@ -85,7 +85,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                 for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             }
         if "chunks" in tables and ("graph_nodes" not in tables or "graph_edges" not in tables):
-            Graph4DBuilder(self.db_path).build()
+            Graph4DBuilder(self.index_dir).build()
         with sqlite3.connect(self.db_path) as conn:
             tables = {
                 r[0]

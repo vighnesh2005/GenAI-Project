@@ -15,7 +15,7 @@ from src.retriever.search import search
 
 def main() -> None:
     ensure_dirs()
-    if not (INDEX_DIR / "versionrag.db").exists():
+    if not (INDEX_DIR / "versionrag.sqlite").exists():
         print("[Setup] No prebuilt index found in data/index; building quick click demo index (30 commits)...")
         repo_path = clone_repo("click", DEFAULT_REPOS["click"], REPOS_DIR, depth=80)
         idx = VersionRAGIndexer(index_dir=INDEX_DIR)

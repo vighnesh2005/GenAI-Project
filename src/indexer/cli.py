@@ -99,7 +99,7 @@ def main() -> None:
 
     stats = indexer.build_vectors_and_bm25()
     if not args.no_ast:
-        Graph4DBuilder(args.index_dir / "versionrag.db").build()
+        Graph4DBuilder(args.index_dir).build()
     total_elapsed = round(time.perf_counter() - t0, 2)
     payload = {"per_repo": per_repo, "global_stats": stats.__dict__, "total_elapsed_sec": total_elapsed}
     (args.index_dir / "index_report.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
