@@ -15,6 +15,7 @@ from sentence_transformers import CrossEncoder
 
 from src.config import EMBEDDING_MODEL, INDEX_DIR
 from src.graph.dual_state import DualStateManager
+from src.graph.graph_builder import Graph4DBuilder
 from src.graph.hot_cache import HotChunkCache
 from src.indexer.ast_chunker import count_tokens
 from src.indexer.git_indexer import tokenize_code
@@ -83,7 +84,14 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                 r[0]
                 for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             }
-            if "graph_nodes" not in tables:
+        if "chunks" in tables and ("graph_nodes" not in tables or "graph_edges" not in tables):
+            Graph4DBuilder(self.db_path).build()
+        with sqlite3.connect(self.db_path) as conn:
+            tables = {
+                r[0]
+                for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            if "graph_nodes" not in tables or "graph_edges" not in tables:
                 return
             node_repo_path: Dict[str, Tuple[str, str]] = {}
             for nid, repo_n, ntype, fpath, skel, pr in conn.execute(

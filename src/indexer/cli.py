@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict
 
 from src.config import DEFAULT_COMMIT_LIMIT, INDEX_DIR, REPOS_DIR, ensure_dirs
+from src.graph.graph_builder import Graph4DBuilder
 from src.indexer.git_indexer import VersionRAGIndexer
 
 DEFAULT_REPOS: Dict[str, str] = {
@@ -97,6 +98,8 @@ def main() -> None:
         print(f"[Indexed {name} ({lic})] {res}")
 
     stats = indexer.build_vectors_and_bm25()
+    if not args.no_ast:
+        Graph4DBuilder(args.index_dir / "versionrag.db").build()
     total_elapsed = round(time.perf_counter() - t0, 2)
     payload = {"per_repo": per_repo, "global_stats": stats.__dict__, "total_elapsed_sec": total_elapsed}
     (args.index_dir / "index_report.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
