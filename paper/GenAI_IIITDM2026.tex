@@ -15,28 +15,41 @@
 \usepackage{balance}
 \graphicspath{{results/figures/}{../results/figures/}}
 
-\setcopyright{none}
+\makeatletter
+\patchcmd{\maketitle}%
+  {\raisebox{-2ex}[\z@][\z@]{\makebox[0pt][l]{\large\bfseries
+            Unpublished working draft. Not for distribution.}}\color[gray]{0.9}}%
+  {{\small\bfseries Unpublished working draft. Not for distribution.}\par\smallskip}%
+  {}{}
+\makeatother
 
 \begin{document}
 \sloppy
 
 \title{ChronoGraphRAG: Hierarchical, Relational, Temporal, and Dual-State Code Retrieval for Token-Efficient Coding Agents}
 
-\author{Author 1}
+\author{M Vighnesh Prasad}
 \affiliation{%
   \institution{IIITDM Kurnool}
   \city{Kurnool}
   \country{India}}
-\email{author1@iiitdm.ac.in}
+\email{123cs0052}
 
-\author{Author 2}
+\author{N Pranav}
 \affiliation{%
   \institution{IIITDM Kurnool}
   \city{Kurnool}
   \country{India}}
-\email{author2@iiitdm.ac.in}
+\email{123cs0004}
 
-\renewcommand{\shortauthors}{Author 1 and Author 2}
+\author{G V Sri Vardhan}
+\affiliation{%
+  \institution{IIITDM Kurnool}
+  \city{Kurnool}
+  \country{India}}
+\email{123cs0058}
+
+\renewcommand{\shortauthors}{M Vighnesh Prasad, N Pranav, and G V Sri Vardhan}
 
 \begin{abstract}
 Autonomous coding agents routinely waste 65--88\% of prompt budgets reading full files and fail on historical evolution, cross-function dependencies, and uncommitted local edits. We propose \textbf{ChronoGraphRAG}, a CPU-friendly, Model Context Protocol (MCP) retrieval engine that models Python repositories across four orthogonal axes: (1) \textbf{AST Hierarchy} (Repo $\to$ Package $\to$ Module $\to$ Class $\to$ Method/Function), (2) \textbf{Static Dependencies} (\texttt{CALLS}, \texttt{INHERITS}, \texttt{IMPORTS}, PageRank), (3) \textbf{Commit Time} (SHA-256 deduplicated \texttt{EVOLVES\_TO}, \texttt{RENAMED\_FROM}, and \texttt{CO\_CHANGED\_WITH}), and (4) \textbf{Dual Mutability State} isolating live \texttt{WORKING\_TREE} edits from immutable \texttt{COMMITTED\_HISTORY}, accelerated by a two-tier \textbf{Hot-Chunk Cache}. We evaluate ChronoGraphRAG across \textbf{HistoryQA} ($N=180$), a \textbf{SHA-free stress test} ($N=80$), \textbf{Bug-Commit Localization} ($N=50$), \textbf{Multi-Function Agent Coupling} ($N=50$), \textbf{SWE-bench Lite} ($N=30$), and local 4\,GB GPU inference across \textbf{Google Gemma 4 E4B}, \textbf{Gemma 3 4B}, \textbf{Qwen 3 4B}, and \textbf{Qwen 2.5-Coder 3B}. At a 2,000-token budget, ChronoGraphRAG reaches \textbf{91.1\%} exact-version accuracy and \textbf{93.3\%} answer correctness on HistoryQA (\textbf{96.1\%} recall / \textbf{68.1\%} precision / \textbf{75.8\%} F1), \textbf{73.8\%} exact-version on SHA-free queries, \textbf{71.5\%} coupled-cluster recall (\textbf{48.0\%} full-cluster hit, \textbf{66.8\%} token savings), leads \textbf{SWE-bench Lite} at \textbf{73.3\%} file recall @2k (\textbf{83.3\%} file / \textbf{63.3\%} symbol recall @4k), achieves \textbf{47.79$\times$} cache speedup (\textbf{87.93\%} cumulative token savings), and lifts local 3B--4.5B LLMs from \textbf{0.0--31.3\%} (baselines) to \textbf{43.8--75.0\%} deterministic / \textbf{31.3--62.5\%} judged accuracy. Crucially, ablations confirm each module's necessity and reveal that small local SLMs—not retrieval—are the remaining end-to-end bottleneck.
@@ -348,8 +361,9 @@ The authors thank the faculty and teaching assistants of IIITDM Kurnool for guid
 
 \section{Author Specific Contribution}
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Author 1}: Incremental git/AST deduplication indexer, 4-axis graph builder, dual-state isolation, hot-chunk caching, and MCP server implementation.
-  \item \textbf{Author 2}: Benchmark curation (HistoryQA, Coupling, SWE-bench Lite harnesses), Precision/Recall/F1 and multi-SLM GPU evaluations, statistical analysis, and manuscript preparation.
+  \item \textbf{M Vighnesh Prasad (123cs0052)}: Incremental git/AST deduplication indexer, 4-axis code graph builder, dual-state isolation, hot-chunk caching, and MCP server implementation.
+  \item \textbf{N Pranav (123cs0004)}: Benchmark curation (HistoryQA, Coupling, SWE-bench Lite harnesses), baseline retrieval implementations, and Precision/Recall/F1 evaluations.
+  \item \textbf{G V Sri Vardhan (123cs0058)}: Local 4\,GB GPU multi-SLM evaluations (\texttt{gemma4:e4b}, \texttt{gemma3:4b}, \texttt{qwen3:4b}, \texttt{qwen2.5-coder:3b}), bootstrap statistical analysis, and manuscript/figure preparation.
 \end{itemize}
 
 \balance
