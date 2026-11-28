@@ -17,7 +17,7 @@ import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from src.config import EMBEDDING_MODEL, INDEX_DIR
+from src.config import EMBEDDING_MODEL, INDEX_DIR, load_code_embedder
 from src.indexer.ast_chunker import count_tokens
 from src.indexer.git_indexer import tokenize_code
 from src.router.query_router import RouteDecision, route_query
@@ -134,19 +134,7 @@ class VersionRAGRetriever:
 
     def _get_embedder(self) -> SentenceTransformer:
         if self._embedder is None:
-            try:
-                self._embedder = SentenceTransformer(
-                    self.embedding_model_name,
-                    device="cpu",
-                    local_files_only=True,
-                    trust_remote_code=True,
-                )
-            except Exception:
-                self._embedder = SentenceTransformer(
-                    self.embedding_model_name,
-                    device="cpu",
-                    trust_remote_code=True,
-                )
+            self._embedder = load_code_embedder(self.embedding_model_name)
         return self._embedder
 
     def _dense_rank(self, query: str, top_k: int = 60) -> List[Tuple[str, float]]:

@@ -17,7 +17,7 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
-from src.config import DEFAULT_COMMIT_LIMIT, EMBEDDING_MODEL, INDEX_DIR, ensure_dirs
+from src.config import DEFAULT_COMMIT_LIMIT, EMBEDDING_MODEL, INDEX_DIR, ensure_dirs, load_code_embedder
 from src.indexer.ast_chunker import (
     CodeChunk,
     chunk_python_ast,
@@ -132,19 +132,7 @@ class VersionRAGIndexer:
 
     def _get_embedder(self) -> SentenceTransformer:
         if self._embedder is None:
-            try:
-                self._embedder = SentenceTransformer(
-                    self.embedding_model_name,
-                    device="cpu",
-                    local_files_only=True,
-                    trust_remote_code=True,
-                )
-            except Exception:
-                self._embedder = SentenceTransformer(
-                    self.embedding_model_name,
-                    device="cpu",
-                    trust_remote_code=True,
-                )
+            self._embedder = load_code_embedder(self.embedding_model_name)
         return self._embedder
 
     def _init_db(self) -> None:
@@ -674,7 +662,7 @@ class VersionRAGIndexer:
             ]
             vecs = embedder.encode(
                 docs,
-                batch_size=64,
+                batch_size=16,
                 normalize_embeddings=True,
                 convert_to_numpy=True,
                 show_progress_bar=False,

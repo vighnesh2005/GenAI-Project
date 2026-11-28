@@ -46,3 +46,25 @@ def ensure_dirs() -> None:
     """Create required project directories if missing."""
     for d in [DATA_DIR, REPOS_DIR, INDEX_DIR, BENCHMARK_DIR, RESULTS_DIR, FIGURES_DIR, PAPER_DIR]:
         d.mkdir(parents=True, exist_ok=True)
+
+
+def load_code_embedder(model_name: str = EMBEDDING_MODEL, max_seq_length: int = 512):
+    """Load CPU SentenceTransformer with bounded sequence length to prevent OOM on long code chunks."""
+    from sentence_transformers import SentenceTransformer
+
+    try:
+        embedder = SentenceTransformer(
+            model_name,
+            device="cpu",
+            local_files_only=True,
+            trust_remote_code=True,
+        )
+    except Exception:
+        embedder = SentenceTransformer(
+            model_name,
+            device="cpu",
+            trust_remote_code=True,
+        )
+    cur_len = getattr(embedder, "max_seq_length", max_seq_length) or max_seq_length
+    embedder.max_seq_length = min(cur_len, max_seq_length)
+    return embedder

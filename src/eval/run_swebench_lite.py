@@ -17,9 +17,9 @@ from typing import Dict, List, Optional, Set, Tuple
 import faiss
 import numpy as np
 from rank_bm25 import BM25Okapi
-from sentence_transformers import CrossEncoder, SentenceTransformer
+from sentence_transformers import CrossEncoder
 
-from src.config import BENCHMARK_DIR, DATA_DIR, EMBEDDING_MODEL, RANDOM_SEED, RESULTS_DIR, ensure_dirs
+from src.config import BENCHMARK_DIR, DATA_DIR, EMBEDDING_MODEL, RANDOM_SEED, RESULTS_DIR, ensure_dirs, load_code_embedder
 from src.eval.run_experiments import _f1_score, bootstrap_ci
 from src.graph.graph_builder import Graph4DBuilder
 from src.indexer.ast_chunker import chunk_python_ast, chunk_python_sliding_window, count_tokens
@@ -138,12 +138,7 @@ def evaluate_swebench_lite(budgets: Tuple[int, ...] = (2000, 4000)) -> Dict[str,
     for inst in instances:
         by_repo[str(inst["repo"])].append(inst)
 
-    try:
-        embedder = SentenceTransformer(
-            EMBEDDING_MODEL, device="cpu", local_files_only=True, trust_remote_code=True
-        )
-    except Exception:
-        embedder = SentenceTransformer(EMBEDDING_MODEL, device="cpu", trust_remote_code=True)
+    embedder = load_code_embedder(EMBEDDING_MODEL)
     try:
         reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-12-v2", device="cpu", local_files_only=True)
     except Exception:
@@ -278,7 +273,7 @@ def evaluate_swebench_lite(budgets: Tuple[int, ...] = (2000, 4000)) -> Dict[str,
 
                 # Encode query & AST chunks once per instance
                 docs = [f"{c.path} {c.symbol_name}\n{c.docstring}\n{c.text[:1500]}" for c in ast_chunks]
-                doc_vecs = embedder.encode(docs, batch_size=64, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False).astype(np.float32)
+                doc_vecs = embedder.encode(docs, batch_size=16, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False).astype(np.float32)
                 q_vec = embedder.encode([query], normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False).astype(np.float32)[0]
                 dense_scores = doc_vecs @ q_vec
 
