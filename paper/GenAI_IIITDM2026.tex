@@ -93,13 +93,13 @@ RANGER~\cite{shah2025ranger} & arXiv '25 & \checkmark & \checkmark & -- & -- & -
 \section{Methodologies}
 ChronoGraphRAG implements a five-stage pipeline (Figure~\ref{fig:arch}) designed for CPU-only indexing and strict token-budget agent serving.
 
-\begin{figure}[H]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{../results/figures/architecture_flowchart.png}
+\includegraphics[width=0.90\textwidth]{../results/figures/architecture_flowchart.png}
 \Description{ChronoGraphRAG end-to-end architecture flowchart showing incremental AST indexing, 4-axis code graph, dual-state router, hot-chunk cache, two-stage hierarchical localization, budget packer, and 6-tool MCP server.}
 \caption{End-to-end architecture of ChronoGraphRAG: incremental AST + SHA-256 deduplication, 4-axis code graph ($D_1$--$D_4$), dual-state router (\texttt{WORKING\_TREE} vs.\ \texttt{COMMITTED\_HISTORY}), Hot-Chunk Cache, diversity-aware two-stage localization, and greedy budget packer.}
 \label{fig:arch}
-\end{figure}
+\end{figure*}
 
 \textbf{1. Incremental AST Chunking \& SHA-256 Deduplication.} Given a repository, ChronoGraphRAG traverses the last $N=200$ first-parent commits touching Python files chronologically from $c_0$ to \texttt{HEAD} using a persistent \texttt{git cat-file --batch} reader. Only modified paths (\texttt{A/M/R/D}) are re-parsed per commit via \texttt{tree-sitter-python} into \texttt{module}, \texttt{class}, \texttt{method}, and \texttt{function} AST spans. Normalized text (standardized line endings and trailing whitespace) is hashed via SHA-256 so each unique body is embedded at most once on CPU using \texttt{jinaai/jina-embeddings-v2-base-code} (768-d) into \texttt{FAISS IndexFlatIP} paired with a camelCase/snake\_case-aware \texttt{BM25Okapi} index. SQLite \texttt{lineage} tracks \texttt{first\_commit}, \texttt{last\_commit}, commit metadata, and renames (\texttt{git log -M} plus a $\ge 0.70$ token-Jaccard move detector).
 
