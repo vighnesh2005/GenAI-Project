@@ -43,8 +43,10 @@ def main() -> None:
     assert "cache_hit" in r2.route_reason, f"Expected cache hit, got {r2.route_reason}"
     print(f"[ChronoGraphRAG Cache OK] cold={r1.latency_ms}ms warm={r2.latency_ms}ms")
 
-    # Verify all 6 MCP tools over stdio
+    # Verify MCP initialize, notification handling, and all 6 MCP tools over stdio
     reqs = [
+        {"jsonrpc": "2.0", "id": 0, "method": "initialize"},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "repo_outline", "arguments": {"repo": "click", "budget": 500}}},
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search", "arguments": {"query": "What changed in Command.parse_args?", "budget": 800}}},
@@ -61,9 +63,10 @@ def main() -> None:
         check=True,
     )
     lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
-    assert len(lines) == 7
-    assert len(lines[0]["result"]["tools"]) == 6
-    print("[MCP 6-Tool Suite OK] tools=", [t["name"] for t in lines[0]["result"]["tools"]])
+    assert len(lines) == 8, f"Expected 8 responses (ignoring notification), got {len(lines)}"
+    assert all("error" not in ln and "result" in ln for ln in lines), f"Unexpected MCP error: {lines}"
+    assert len(lines[1]["result"]["tools"]) == 6
+    print("[MCP 6-Tool Suite OK] tools=", [t["name"] for t in lines[1]["result"]["tools"]])
 
 
 if __name__ == "__main__":

@@ -89,10 +89,13 @@ MCP_TOOLS = [
 ]
 
 
-def handle_mcp_request(req: dict, retriever: ChronoGraphRetriever) -> dict:
+def handle_mcp_request(req: dict, retriever: ChronoGraphRetriever) -> dict | None:
     req_id = req.get("id")
     method = req.get("method", "")
     params = req.get("params") or {}
+
+    if req_id is None and method.startswith("notifications/"):
+        return None
 
     if method == "initialize":
         return {
@@ -163,8 +166,9 @@ def run_mcp_stdio(retriever: ChronoGraphRetriever) -> None:
             resp = handle_mcp_request(req, retriever)
         except Exception as exc:
             resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32603, "message": str(exc)}}
-        sys.stdout.write(json.dumps(resp) + "\n")
-        sys.stdout.flush()
+        if resp is not None:
+            sys.stdout.write(json.dumps(resp) + "\n")
+            sys.stdout.flush()
 
 
 def main() -> None:
