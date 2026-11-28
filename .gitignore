@@ -13,3 +13,9 @@ paper/*.out
 paper/*.bbl
 paper/*.blg
 paper/*.toc
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.toc

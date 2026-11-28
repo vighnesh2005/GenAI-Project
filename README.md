@@ -6,7 +6,7 @@
 3. **Commit Time (`D4`)**: Normalized SHA-256 content-hash deduplication, SQLite `lineage` (`EVOLVES_TO`, `RENAMED_FROM`), and historical `CO_CHANGED_WITH` commit coupling.
 4. **Dual State (`WORKING_TREE` vs. `COMMITTED_HISTORY`)**: Strictly isolates live uncommitted edits (`git status --porcelain`) from immutable committed git history, backed by a two-tier **Hot-Chunk LRU & SQLite Frequency Cache**.
 
-All experimental artifacts live in [`results/`](results/) and the compiled IEEE/ACM report is in [`paper/GenAI_IIITDM2026.pdf`](paper/GenAI_IIITDM2026.pdf).
+All experimental artifacts live in [`results/`](results/) and the compiled IIITDM ACM report lives at the repository root in [`GenAI_IIITDM2026.pdf`](GenAI_IIITDM2026.pdf) / [`GenAI_IIITDM2026.tex`](GenAI_IIITDM2026.tex) (mirrored in [`paper/`](paper/)).
 
 ---
 
