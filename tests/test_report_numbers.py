@@ -1,8 +1,8 @@
 """Phase 3: no result number is typed by hand into the report.
 
 Checks:
-1. report/numbers.tex and report/tables/*.tex are fresh: regenerating them from results/ with
-   src/eval/export_paper_numbers.py and src/eval/generate_figures_and_tables.py gives identical files.
+1. report/numbers.tex, report/tables_compact/*.tex and the README block are fresh: regenerating them from results/ with
+   src/eval/export_paper_numbers.py and src/eval/generate_figures_and_tables.py --paper gives identical files.
 2. The report prose (report/main.tex body plus any non-table file it \\input's) contains no digit
    sequence outside the allowed places: macros from numbers.tex, \\input'd tables, citations, labels and
    references, URLs, \\texttt{...} (code identifiers and model names such as qwen3:4b), years
@@ -128,13 +128,14 @@ def test_generated_files_fresh() -> None:
         _run(["src.eval.export_paper_numbers", "--out", str(t / "numbers.tex")])
         assert (t / "numbers.tex").read_text() == (REPORT / "numbers.tex").read_text(), "report/numbers.tex is stale: rerun src.eval.export_paper_numbers"
         assert (t / "numbers.json").read_text() == (REPORT / "numbers.json").read_text(), "report/numbers.json is stale"
-        _run(["src.eval.generate_figures_and_tables", "--tables-dir", str(t / "tables"), "--figures-dir", str(t / "figures"), "--markdown", str(t / "R.md")])
-        for f in sorted((t / "tables").glob("*.tex")):
-            assert f.read_text() == (REPORT / "tables" / f.name).read_text(), f"report/tables/{f.name} is stale"
-        assert {p.name for p in (t / "tables").glob("*.tex")} == {p.name for p in (REPORT / "tables").glob("*.tex")}
+        _run(["src.eval.generate_figures_and_tables", "--paper", "--tables-dir", str(t / "tables_compact"), "--figures-dir", str(t / "figures_compact")])
+        for f in sorted((t / "tables_compact").glob("*.tex")):
+            assert f.read_text() == (REPORT / "tables_compact" / f.name).read_text(), f"report/tables_compact/{f.name} is stale"
+        assert {p.name for p in (t / "tables_compact").glob("*.tex")} == {p.name for p in (REPORT / "tables_compact").glob("*.tex")}
+        assert {p.name for p in (t / "figures_compact").glob("*.png")} == {p.name for p in (REPORT / "figures_compact").glob("*.png")}
     r = subprocess.run([sys.executable, "-m", "src.eval.export_readme_results", "--check"], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, "README results block is stale: rerun src.eval.export_readme_results"
-    print(f"    numbers.tex, numbers.json, README block and {len(list((REPORT / 'tables').glob('*.tex')))} tables match a fresh regeneration")
+    print(f"    numbers.tex, numbers.json, README block and {len(list((REPORT / 'tables_compact').glob('*.tex')))} compact tables match a fresh regeneration")
 
 
 def _prose_files() -> list[Path]:
@@ -145,7 +146,7 @@ def _prose_files() -> list[Path]:
         i += 1
         for inc in re.findall(r"\\input\{([^}]+)\}", re.sub(r"(?<!\\)%.*", "", f.read_text())):
             p = (REPORT / inc).with_suffix(".tex") if not inc.endswith(".tex") else REPORT / inc
-            if "#" in inc or p.parent.name == "tables" or p.name == "numbers.tex" or p in seen:
+            if "#" in inc or p.parent.name in ("tables", "tables_compact") or p.name == "numbers.tex" or p in seen:
                 continue
             seen.add(p)
             files.append(p)
