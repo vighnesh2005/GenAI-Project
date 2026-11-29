@@ -33,6 +33,8 @@ from src.eval.run_nosha_eval import strip_shas
 HQA_METRICS = ("sym_recall", "sym_precision", "sym_f1", "mrr", "exact_version", "ver_precision", "ver_f1", "answer_correct", "tokens_used", "latency_ms")
 NOSHA_METRICS = ("sym_recall", "sym_precision", "sym_f1", "exact_version", "ver_precision", "answer_correct")
 LOC_METRICS = ("sym_recall", "sym_precision", "sym_f1", "mrr", "file_recall", "file_precision", "tokens_used")
+# Graph ablations that must be reported for BOTH Localization and Coupling, in every setting.
+REQUIRED_ABLATIONS = ("chrono_no_deps", "chrono_no_temporal", "chrono_no_hier")
 CPL_METRICS = ("cluster_recall", "cluster_precision", "cluster_f1", "file_precision", "full_cluster_hit", "tokens_used", "gt_full_tokens", "token_savings_pct")
 from src.graph.graph_retriever import ChronoGraphRetriever
 from src.retriever.search import VersionRAGRetriever
@@ -223,6 +225,9 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
             "versionrag_flat": lambda q, b, r, c=None: vrag_flat.search(q, budget=b, mode="CURRENT", repo=r, as_of=c).to_dict(),
             "chrono_flat_graph": lambda q, b, r, c=None: chrono_no_two_stage.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
             "chrono_msmarco": lambda q, b, r, c=None: chrono_msmarco.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
+            "chrono_no_deps": lambda q, b, r, c=None: chrono_no_deps.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
+            "chrono_no_temporal": lambda q, b, r, c=None: chrono_no_temp.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
+            "chrono_no_hier": lambda q, b, r, c=None: chrono_no_hier.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
             "chronographrag": lambda q, b, r, c=None: chrono.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
         }
         with RawWriter(raw_paths["coupling"]) as raw:
@@ -270,6 +275,13 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
             **c_stats,
         }
         print(f"[HotCache] cold={summary['hot_cache']['cold_latency_ms']['mean']:.1f}ms warm={summary['hot_cache']['warm_latency_ms']['mean']:.2f}ms hit_rate={c_stats['overall_hit_rate']}", flush=True)
+
+    for section in ("localization", "coupling"):
+        if section in sections:
+            missing = [a for a in REQUIRED_ABLATIONS if a not in summary[section]]
+            if missing:
+                raise RuntimeError(f"{section} summary is missing required ablations {missing}")
+    summary["ablations_reported"] = {s: list(REQUIRED_ABLATIONS) for s in ("localization", "coupling") if s in sections}
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
     summary["environment"] = runtime_env()
