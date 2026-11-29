@@ -80,3 +80,12 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 46 | scratchpad `dump_leaky.py` with pre-Fix-2 code (worktree @3bac758, data symlinked) vs new code, `PYTHONHASHSEED=0` | ~60s each | **leaky mode unchanged: 336/336 responses identical** (12 systems × 5 loc + 5 cpl + 4 HQA × budgets 500/2000; latency excluded) |
 | 47 | `run_experiments --sections localization --setting {asof,leaky} --limit 5 --out-dir <scratchpad>` | 22s / 15s | exit 0, all 8 systems, no audit violation; summaries + `localization_raw_{setting}_answerable.jsonl` in scratchpad; `results/` untouched |
 | 48 | `run_chronograph_eval --sections localization coupling --setting asof --limit 5 --out-dir <scratchpad>` | 39s | exit 0, 9 loc + 7 coupling systems, no audit violation |
+
+## Phase 1 — Fix 3: per-question raw outputs
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 49 | new `src/eval/raw_results.py` (RawWriter, read_raw, ci_block, summarize_by_system_budget); `run_chronograph_eval.py` writes `chronograph_{historyqa,nosha,hotcache}_raw.jsonl` and `chronograph_{localization,coupling}_raw{sfx}.jsonl` (one row per question × system × budget; hot-cache: per query × turn) and computes the summary by reading them back; `run_nosha_eval.py` writes `nosha_raw.jsonl` + `--limit/--out-dir`; new `tests/test_raw_results.py` | — | — |
+| 50 | `run_chronograph_eval --setting asof --limit 5 --out-dir <scratchpad>` (all 5 sections) | 47s | exit 0; loc/coupling numbers identical to the Fix 2 sanity run (#48) → restructure did not change scoring; hot cache cold 264.5 ms → warm 2.76 ms (GPU) |
+| 51 | `run_nosha_eval --limit 5 --out-dir <scratchpad>` | 10s | exit 0 |
+| 52 | `python -m tests.test_raw_results --verify <both summaries>` | ~3s | **PASS**: every block == recomputation from raw; no duplicate (qid, system, budget) rows; n == #questions (historyqa 25 rows, nosha 10, localization 180, coupling 70, nosha eval 25) |
