@@ -18,6 +18,7 @@ from src.indexer.ast_chunker import normalize_code
 from src.indexer.git_indexer import tokenize_code
 from src.llm import CachedLLMClient
 from src.retriever.search import VersionRAGRetriever
+from src.runtime_env import runtime_env
 
 ANSWER_SYSTEM_PROMPT = (
     "You are a precise code repository assistant. Answer strictly using ONLY the retrieved Context below. "
@@ -213,6 +214,7 @@ def run_llm_eval(
             print(f"[LLM Eval DONE] {sys_name}: {summary['systems'][sys_name]}", flush=True)
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
+    summary["environment"] = runtime_env()
     (RESULTS_DIR / f"{out_stem}_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 

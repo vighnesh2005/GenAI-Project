@@ -15,6 +15,7 @@ from src.eval.run_experiments import (
     load_jsonl,
     score_historyqa_item,
 )
+from src.runtime_env import runtime_env
 
 
 def strip_shas(q: Dict[str, object]) -> Dict[str, object]:
@@ -65,6 +66,7 @@ def main() -> None:
         }
         print(f"[SHA-Free @2k] {sys_name}: {summary['systems'][sys_name]}")
 
+    summary["environment"] = runtime_env()
     (RESULTS_DIR / "nosha_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
 

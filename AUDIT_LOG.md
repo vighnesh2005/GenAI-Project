@@ -41,3 +41,14 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 22 | `python -m src.eval.build_coupling_bench --n 50` | 0.4s | exit 0. 106 eligible → 50 |
 | 23 | `python -c "from src.eval.run_swebench_lite import fetch_swebench_30; fetch_swebench_30()"` | 6.1s | exit 0. 30 instances (network fetch only; no eval run) |
 | 24 | scratchpad `compare_benchmarks.py` (read-only) + `diff -rq results results_original` | <1s | All counts match; every id set and field compared is identical (details in STATUS.md); `results/` unchanged vs backup |
+
+## Phase 1 — Fix 1: reproducibility (2026-11-29)
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 25 | `git commit` STATUS.md, AUDIT_LOG.md, README.md, .gitignore | <1s | `89c4068` housekeeping, so each fix commit holds only its fix |
+| 26 | edit `src/config.py` (UPSTREAM_PINS, EMBED_DEVICE, set_embed_device, resolve_device, load_code_embedder(device), load_cross_encoder), new `src/runtime_env.py`, `src/indexer/cli.py` (pinned `clone_repo`, `--device`, `--repos-dir`), rerankers in `graph_retriever.py` / `run_swebench_lite.py` via `load_cross_encoder`, `"environment"` block in every summary writer, `tests/smoke_test.py` isolated to `data/smoke_index` + `data/smoke_repos`, new `tests/test_reproducibility.py`, Makefile `test` target | — | — |
+| 27 | `python -m tests.test_reproducibility` | 5s | **PASS** 5/5 (pins cover all repos; clone checks out pin not tip, moves an existing clone to the pin, bad pin raises; device resolution; runtime_env fields) |
+| 28 | `python -m tests.test_dual_state_and_cache` | 17s | **PASS** (slower than 6s because models now load on CUDA by default) |
+| 29 | `python -m tests.smoke_test` (md5 of `data/index/*` before/after) | 36s | **PASS**. Built its own index in `data/smoke_index`, cloned click at pin `08b803c` into `data/smoke_repos` (GitHub fetch-by-SHA works). Same top hits as the CPU run on 2026-11-28. `data/index` md5 unchanged; new in-test `[Isolation OK]` assertion passed |
+| 30 | scratchpad `device_check.py`: `clone_repo()` on the 5 real clones; embed 300 real chunks on cpu and cuda | ~45s | All 5 clones already at pin (no-op). cpu 11.9 chunks/s vs cuda 61.4 chunks/s (5.2×). cpu-vs-cuda cosine min 1.000000, max abs diff 3.4e-7 |
