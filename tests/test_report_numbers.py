@@ -132,7 +132,9 @@ def test_generated_files_fresh() -> None:
         for f in sorted((t / "tables").glob("*.tex")):
             assert f.read_text() == (REPORT / "tables" / f.name).read_text(), f"report/tables/{f.name} is stale"
         assert {p.name for p in (t / "tables").glob("*.tex")} == {p.name for p in (REPORT / "tables").glob("*.tex")}
-    print(f"    numbers.tex, numbers.json and {len(list((REPORT / 'tables').glob('*.tex')))} tables match a fresh regeneration")
+    r = subprocess.run([sys.executable, "-m", "src.eval.export_readme_results", "--check"], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, "README results block is stale: rerun src.eval.export_readme_results"
+    print(f"    numbers.tex, numbers.json, README block and {len(list((REPORT / 'tables').glob('*.tex')))} tables match a fresh regeneration")
 
 
 def _prose_files() -> list[Path]:
