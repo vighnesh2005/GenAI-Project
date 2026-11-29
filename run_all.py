@@ -41,12 +41,7 @@ def main() -> None:
     run_step("7b. ChronoGraphRAG Localization + Coupling incl. ablations (primary: as-of)", chrono + ["--sections", "localization", "coupling", "--setting", "asof", "--questions", "answerable"])
     run_step("7c. ChronoGraphRAG Localization + Coupling incl. ablations (primary: leaky)", chrono + ["--sections", "localization", "coupling", "--setting", "leaky", "--questions", "answerable"])
     run_step("8. Run SHA-Free Stress Test", [py, "-m", "src.eval.run_nosha_eval"])
-    run_step("9. Generate Figures & Results Markdown", [py, "-m", "src.eval.generate_figures_and_tables"])
-    print(
-        "\nWARNING: generate_figures_and_tables still reads experiment_summary.json / chronograph_summary.json,"
-        " i.e. the APPENDIX configuration (leaky, all 50) for Localization/Coupling. The primary tables come from"
-        " *_asof_answerable_* and *_leaky_answerable_* files and are not yet wired into the figures/tables script."
-    )
+    run_step("9. Generate Figures, LaTeX tables (paper/tables) & Results Markdown", [py, "-m", "src.eval.generate_figures_and_tables"])
     print("\nAll pipeline stages completed! See results/ and paper/GenAI_IIITDM2026.tex")
 
 

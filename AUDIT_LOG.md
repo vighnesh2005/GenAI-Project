@@ -142,3 +142,18 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 73 | scratchpad: alternate 3+3 tiny calls between answerer and judge via `/api/chat` | ~90s | qwen3:4b + qwen3:14b both resident (3.2 + 9.7 GB): 0.1 s/call. **gemma4:e4b + qwen3:14b do not fit together: 3.4–4.1 s per call (model swap)** ≈ 20 min overhead over 320 calls |
 | 74 | `run_llm_eval.py`: Phase A all answers, Phase B all judgements (same prompts/calls, no per-question swap); summary computed from the raw file (RawWriter/read_raw), adds `judge_det_agreement` | — | — |
 | 75 | `python -m tests.test_llm_eval_harness` | ~10s | **PASS 5/5** |
+
+## Phase 2 — Step 1: long runs (sequential chain, PYTHONHASHSEED=0; scratchpad runs/chain.sh)
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 76 | `mv data/index <scratchpad>/index_phase1` (its SQLite carried the Phase-1 hot-cache/dual-state tables) | <1s | run_all step 1 rebuilds from scratch |
+| 77 | chain started 12:45: `run_all.py` → `run_swebench_lite` → `run_llm_eval` × 4 answerers (`--provider ollama --judge-model qwen3:14b --per-type 10 --budget 2000 --temperature 0 --seed 42 --systems full_file_grep dense_snapshot versionrag_flat chronographrag`, out-stems `llm_eval_{qwen3_4b,gemma3_4b,qwen25coder3b,gemma4_e4b}`); stops at first failure. Estimate given: 1.8–3 h | — | — |
+| 78 | `python run_all.py` | **2,457s** | exit 0. Stages: AST index 200.0s, No-AST index 888.6s (estimate 10–15 min was low), builders <1s, 6a 571.5s, 6b 133.2s, 6c 71.9s, 7a 241.6s, 7b 214.2s, 7c 108.2s, SHA-free 26.0s, figures 1.2s (old script). AST index + graph **identical** to the Phase-1 build (15,742 / 9,600 / 39.02%; 3,256 nodes / 27,061 edges); benchmarks byte-identical (generation report unchanged). No-AST index: 42,995 occurrences → 33,757 unique (21.49%), 231.65 MB, 869.9s embed on CUDA |
+
+## Phase 2 — Step 2: wire outputs
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 79 | rewrite `src/eval/generate_figures_and_tables.py` (developed in the scratchpad, installed after run_all step 9 so the running pipeline never saw a partial file): main tables/figures from as-of/answerable files with leaky/answerable alongside where settings are compared; appendix from `results/archive_original/` ("as originally reported, v0 index") and leaky/all ("original protocol, fixed index"); 14 LaTeX tables → `paper/tables/*.tex` (index v0/v1, HistoryQA+SHA-free, HistoryQA budgets, localization, coupling, leaky vs as-of, SWE-bench, LLM eval, hot cache + 5 appendix); auto-bold best per column within row groups; every caption states n, budget, setting; 8 figures with the dataviz reference palette (fixed per-system hues); RESULTS.md with inputs found/missing. New `tests/test_tables_latex.py`; run_all warning removed | — | — |
+| 80 | generator on Phase-1 sanity outputs (stand-in results dir; archive files standing in for SWE-bench/LLM; Phase-1 index as v1) + `tests.test_tables_latex --tables-dir <test>` | ~5s | 14 tables + 8 figures, no skips; structure valid. Fixed during testing: duplicate "VersionRAG (Flat)" label for two different invocations (now "auto-routed" vs "CURRENT"), captions without n (hot cache, index, appendix LLM), "None per type". **No pdflatex and no node on this machine** → LaTeX checked structurally only; palette validator not run (reference palette used unchanged, pre-validated order) |
