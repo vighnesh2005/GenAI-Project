@@ -24,3 +24,20 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 13 | `pip freeze > requirements.lock` (+2 header comment lines) | <1s | 83 pinned packages; README Quick Start now mentions `pip install -r requirements.lock` |
 
 **Side effect of #12:** the smoke test writes into the same `data/index` and `data/repos/click` that the real pipeline uses. `clone_repo()` skips cloning if the dir exists, so a full run afterwards would see only an 80-commit shallow clone of click (needs 200), and `chunks` rows from the demo would remain (`INSERT OR IGNORE`). The smoke-test `data/` must be moved aside before real indexing (see below).
+
+## Commit da42d11, then Prompt 1 steps 4–7
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 14 | `git add requirements.txt requirements.lock AUDIT_LOG.md && git commit -m "Pin deps for reproducibility (transformers<5 for jina-v2)"` | <1s | OK → `da42d11` on `fix/authenticity`. README Quick Start edit left **uncommitted** (commit was limited to the 3 files) |
+| 15 | read `src/indexer/cli.py`, `git_indexer.py`, `build_*.py`, `run_swebench_lite.py` | — | No builder calls an LLM. SWE-bench list is fetched by `fetch_swebench_30()` from the HF datasets-server (not part of `run_all.py`). `build_historyqa` also writes `results/historyqa_generation_report.json`. Repos are shallow-cloned from **current upstream HEAD, no pinned SHA** |
+| 16 | `ls data/` | <1s | Only the smoke-test demo (11 MB); no real index or benchmarks |
+| 17 | `cp -a results results_original && diff -r results results_original`; add `results_original/` to `.gitignore` | <1s | Backup identical; `git check-ignore` confirms ignored |
+| 18 | `mv data <scratchpad>/data_smoke_test` | <1s | Smoke-test demo index/clone moved out so it can't contaminate the real index (see #12) |
+| 19 | `python -m src.indexer.cli --repos click flask httpx requests rich --commits 200` (run_all stage 1) | **758s** | exit 0. 955 commits, 14,824 occurrences → 8,933 unique (39.74% dedup), 86.16 MB, embed 729.71s (CPU). Graph: 3,056 nodes / 26,162 edges, per-type counts identical to README. HEADs: click 08b803c (2026-11-16), flask 49943b5 (2026-10-30), httpx e347fb5 (2026-11-26), requests 3c7baaa (2026-10-26), rich 3a109cc (2026-11-07) |
+| — | run_all stage 2 (No-AST index) | **not run** | Estimated ~80 min (authors' No-AST/AST embed ratio 6.6× × our 730s). Over the 15-min threshold and not needed for benchmarks |
+| 20 | `python -m src.eval.build_historyqa --per-type 50 --sanity 20` | 0.7s | exit 0. 200 total / 180 eval / 20 sanity; pools 5330/189/5330/3241. Rewrote `results/historyqa_generation_report.json`, **byte-identical** to the original |
+| 21 | `python -m src.eval.build_localization --n 50` | 0.1s | exit 0. 93 eligible → 50 |
+| 22 | `python -m src.eval.build_coupling_bench --n 50` | 0.4s | exit 0. 106 eligible → 50 |
+| 23 | `python -c "from src.eval.run_swebench_lite import fetch_swebench_30; fetch_swebench_30()"` | 6.1s | exit 0. 30 instances (network fetch only; no eval run) |
+| 24 | scratchpad `compare_benchmarks.py` (read-only) + `diff -rq results results_original` | <1s | All counts match; every id set and field compared is identical (details in STATUS.md); `results/` unchanged vs backup |

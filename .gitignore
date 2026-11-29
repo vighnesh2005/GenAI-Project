@@ -19,3 +19,6 @@ paper/*.toc
 *.bbl
 *.blg
 *.toc
+
+# untouched copy of the original committed results, for comparison
+results_original/
