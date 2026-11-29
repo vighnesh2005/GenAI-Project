@@ -128,3 +128,14 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 64 | `run_chronograph_eval.py`: `index_fingerprint()` (md5 of index files, excl. SQLite `-wal`/`-shm` runtime files), `scratch_index_copy()` (copy versionrag.sqlite, symlink the rest); hot_cache section runs on the copy, flushes, deletes it, raises if the fingerprint changed, records `index_md5_unchanged`; new `tests/test_hotcache_isolation.py`; Makefile test target | — | — |
 | 65 | `run_chronograph_eval --sections hot_cache --limit 5 --out-dir <scratchpad>` ×2 (with external md5 before/after) | 15s each | exit 0; `versionrag.sqlite` md5 unchanged; summary `index_md5_unchanged: true`. (First external diff showed only SQLite's transient `-shm`/empty `-wal` from my read-only probe → excluded from the fingerprint) |
 | 66 | `python -m tests.test_hotcache_isolation` | ~3s | **PASS** (cache + dual-state writes land in the copy; source fingerprint and tables unchanged) |
+
+## Phase 2 — Step 0c/0d: Ollama + judge check
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 67 | `ollama --version`; `GET /api/tags` | <1s | Ollama 0.40.19 running; **all 5 models present**: qwen3:4b 2.5 GB, gemma3:4b 3.35 GB, qwen2.5-coder:3b 1.93 GB, gemma4:e4b 6.58 GB, qwen3:14b 9.28 GB |
+| 68 | scratchpad `judge_probe.py`: qwen3:14b via `judge_with_llm` on 3 known-correct (GT itself) + 3 known-wrong (GT of another same-type question) stubs; raw `/api/chat` with `think` false/true | ~90s (63s first-load) | 6/6 verdicts correct; 0.3–0.4 s/call warm. `think:false` → content `{"correct": false}`; `think:true` → reasoning goes to the separate `message.thinking` field (1,644 chars, 20.9 s), content stays JSON. qwen3:14b uses 9.66 GB VRAM loaded |
+| 69 | parser review of `judge_with_llm` | — | **Bugs**: `bool(parsed.get("correct"))` turns `{"correct": "false"}` into True; regex fallback takes the FIRST `"correct": …`, which inside a `<think>` block can be the wrong one |
+| 70 | `parse_judge_verdict()`: strip `<think>…</think>` (unterminated `<think>` drops the rest), ignore ``` fences, strict string booleans, last JSON object / last regex hit wins, None if no verdict; `judge_with_llm_detail()` returns (score, parsed, raw); raw rows record `judge_parsed`, `judge_raw[:200]`; summary `judge_unparsed`; new `tests/test_judge_live.py`; 13 parser cases in `tests/test_llm_eval_harness.py` | — | — |
+| 71 | `python -m tests.test_llm_eval_harness` | ~10s | **PASS 5/5** (incl. parser cases) |
+| 72 | `python -m tests.test_judge_live` (qwen3:14b, temp cache) | 6s | **PASS**: 3 correct accepted, 3 wrong rejected, all replies parsed |

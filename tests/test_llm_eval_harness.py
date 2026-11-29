@@ -104,15 +104,50 @@ def test_sanity_run_with_stub_llm() -> None:
     assert saved["answerer"] == {"provider": "ollama", "model": "qwen3:4b"}
     assert saved["judge"]["model"] == "gemma3:4b" and saved["judge"]["same_as_answerer"] is False
     assert saved["seed"] == RANDOM_SEED and saved["temperature"] == 0.0 and saved["n_questions"] == 5
+    assert all(r["judge_parsed"] for r in rows) and all(blk["judge_unparsed"] == 0 for blk in saved["systems"].values())
     assert {m for m, j in calls if j} == {"gemma3:4b"} and {m for m, j in calls if not j} == {"qwen3:4b"}
     print(f"    sanity: {len(rows)} rows, systems {sorted(summ['systems'])}, answerer qwen3:4b, judge gemma3:4b, seed {saved['seed']}")
 
 
+def test_parse_judge_verdict() -> None:
+    P = harness.parse_judge_verdict
+    cases = {
+        '{"correct": true}': True,
+        '{"correct": false}': False,
+        '{\n\n"correct": false}': False,
+        '{"correct": "false"}': False,  # old code: bool("false") == True
+        '{"correct": "true"}': True,
+        '<think>The candidate says "correct": true? No, the SHA differs.</think>{"correct": false}': False,
+        '<think>\nhmm {"correct": false} maybe\n</think>\n\n{"correct": true}': True,
+        '```json\n{"correct": true}\n```': True,
+        'Verdict: {"correct": false} ... final {"correct": true}': True,
+        '<think>still reasoning, "correct": true': None,  # unterminated think: no verdict
+        "": None,
+        "I cannot decide": None,
+        '{"verdict": "yes"}': None,
+    }
+    for text, want in cases.items():
+        got = P(text)
+        assert got is want, f"{text!r}: expected {want}, got {got}"
+    q = {"question": "q", "type": "why_changed", "gt_answer": "a"}
+
+    class Fixed:
+        def __init__(self, text):
+            self.text = text
+
+        def complete(self, **_):
+            return llm_mod.LLMResponse(text=self.text, model="j", provider="ollama", cached=False)
+
+    assert harness.judge_with_llm_detail(Fixed('<think>x</think>{"correct": true}'), q, "some answer") == (1.0, True, '<think>x</think>{"correct": true}')
+    assert harness.judge_with_llm_detail(Fixed("garbage"), q, "some answer")[:2] == (0.0, False)
+    assert harness.judge_with_llm_detail(Fixed("unused"), q, "INSUFFICIENT_CONTEXT")[:2] == (0.0, True)
+
+
 def main() -> None:
-    for t in (test_judge_defaults_differ, test_per_type_10, test_client_temperature_seed, test_sanity_run_with_stub_llm):
+    for t in (test_judge_defaults_differ, test_per_type_10, test_client_temperature_seed, test_parse_judge_verdict, test_sanity_run_with_stub_llm):
         t()
         print(f"[PASS] {t.__name__}")
-    print("[PASS] test_llm_eval_harness: 4 tests")
+    print("[PASS] test_llm_eval_harness: 5 tests")
 
 
 if __name__ == "__main__":
