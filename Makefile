@@ -40,6 +40,7 @@ test:
 	$(PYTHON) -m tests.test_asof
 	$(PYTHON) -m tests.test_raw_results
 	$(PYTHON) -m tests.test_llm_eval_harness
+	$(PYTHON) -m tests.test_hotcache_isolation
 	$(PYTHON) -m tests.test_dual_state_and_cache
 	$(PYTHON) -m tests.smoke_test
 

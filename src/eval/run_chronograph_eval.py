@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import shutil
+import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -84,6 +87,33 @@ def score_coupling_item(q: Dict[str, object], resp_dict: Dict[str, object]) -> D
 
 
 CHRONO_SECTIONS = ("historyqa", "nosha", "localization", "coupling", "hot_cache")
+
+
+def index_fingerprint(index_dir: Path) -> Dict[str, str]:
+    """md5 of every file in an index directory (used to prove an eval section did not mutate it)."""
+    out = {}
+    for p in sorted(Path(index_dir).iterdir()):
+        # -wal / -shm are SQLite's transient runtime files (created by any reader of a WAL database)
+        if p.is_file() and not p.name.endswith(("-wal", "-shm")):
+            h = hashlib.md5()
+            with p.open("rb") as f:
+                for blk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(blk)
+            out[p.name] = h.hexdigest()
+    return out
+
+
+def scratch_index_copy(index_dir: Path, dest: Path) -> Path:
+    """Copy versionrag.sqlite (the only file HotChunkCache writes) into dest; symlink the read-only rest."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for p in Path(index_dir).iterdir():
+        if not p.is_file() or p.name.startswith("versionrag.sqlite-"):
+            continue
+        if p.name == "versionrag.sqlite":
+            shutil.copy2(p, dest / p.name)
+        else:
+            (dest / p.name).symlink_to(p.resolve())
+    return dest
 
 
 def main() -> None:
@@ -243,7 +273,12 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
 
     # 5. Hot-Chunk Cache multi-turn agent latency benchmark (20 queries x 3 turns)  (raw -> summary)
     if "hot_cache" in sections:
-        cached_chrono = ChronoGraphRetriever(index_dir=INDEX_DIR, use_cache=True, use_dual_state=True, shared_embedder=emb, shared_reranker=rerank)
+        # HotChunkCache persists chunk_access_stats into versionrag.sqlite, so this section runs on a
+        # temporary copy and data/index is verified md5-unchanged afterwards.
+        before = index_fingerprint(INDEX_DIR)
+        tmp_root = Path(tempfile.mkdtemp(prefix="hotcache_index_"))
+        hot_index = scratch_index_copy(INDEX_DIR, tmp_root / "index")
+        cached_chrono = ChronoGraphRetriever(index_dir=hot_index, use_cache=True, use_dual_state=True, shared_embedder=emb, shared_reranker=rerank)
         with RawWriter(raw_paths["hot_cache"]) as raw:
             for turn in range(3):  # turn 0 = cold, turns 1-2 = warm repeats of the same 20 queries
                 for q in hqa[:20]:
@@ -274,6 +309,13 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
             "cache_internal_stats": c_stats,
             **c_stats,
         }
+        cached_chrono.hot_cache.flush_stats()  # type: ignore[union-attr]
+        del cached_chrono
+        shutil.rmtree(tmp_root, ignore_errors=True)
+        after = index_fingerprint(INDEX_DIR)
+        if after != before:
+            raise RuntimeError(f"hot_cache section mutated {INDEX_DIR}: {sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))}")
+        summary["hot_cache"]["index_md5_unchanged"] = True
         print(f"[HotCache] cold={summary['hot_cache']['cold_latency_ms']['mean']:.1f}ms warm={summary['hot_cache']['warm_latency_ms']['mean']:.2f}ms hit_rate={c_stats['overall_hit_rate']}", flush=True)
 
     for section in ("localization", "coupling"):
