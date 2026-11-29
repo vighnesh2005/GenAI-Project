@@ -208,3 +208,11 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 104 | `make test` (adds `tests.test_report_numbers`; 10 modules) with md5 of data/index and results/*.json before/after | 68s | **all PASS**; data/index and results unchanged |
 | 105 | Makefile: new `report` target (export numbers → regenerate report tables/figures → latexmk) | — | — |
 | 106 | write `report/CLAIM_AUDIT.md` | — | 13 abstract and 5 conclusion claims mapped to macros, tables and result files. Marginal-CI overlap for Chrono vs VersionRAG rechecked from the 4 LLM summaries: overlap for all 4 answerers × 2 scores. Wording tightened: SWE-bench sentence states the tie and the MS-MARCO @4k lead; "clearly helps" → "helps most" |
+
+## Phase 3 — Step 4: README
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 107 | new `src/eval/export_readme_results.py`; `python -m src.eval.export_readme_results` | <1s | "Key Verified Results" replaced by a block generated from `report/numbers.json` (same values as the report) between markers; `--check` mode added to `tests/test_report_numbers.py` |
+| 108 | README edits by hand (no numbers): "Corrections & Reproducibility" section, exact reproduction commands (requirements.lock, PYTHONHASHSEED=0, run_all.py, SWE-bench, 4 LLM evals with the qwen3:14b judge, analysis, verify, report); "CPU-friendly" dropped from the intro; report link → report/main.pdf; old "One-Command Full Reproduction" (self-judged gemma4 command) removed | — | the LLM loop's out-stems checked by shell expansion; the `--verify` command run as written: all PASS |
+| 109 | `python -m tests.test_report_numbers` | 4s | PASS (numbers, tables, README block fresh; prose has no hard-coded numbers) |
