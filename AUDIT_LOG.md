@@ -199,3 +199,12 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 100 | write `report/main.tex` (copy of the template, section order and names unchanged; class `[sigconf,authordraft]{acmart}`; template author placeholders kept) | — | Methodologies text checked against src/ (indexer, graph_builder, graph_retriever, router, dual_state, hot_cache, mcp_server, asof); TikZ block diagram; 9 main + 5 appendix generated tables `\input` unchanged; 4 generated figures. No numbers copied from paper/*.tex |
 | 101 | `latexmk -pdf main.tex` (iterated on layout) | ~6s/build | final: 0 errors, 0 undefined refs/cites, 13 pages, 1 overfull hbox (generated historyqa_budgets table, 6.8pt). Layout-only fixes: `\inputwide` for 5 too-wide single-column tables, `figure*` for 2 wide figures, `\sloppy`, final `\clearpage` (the last appendix float was otherwise not shipped), two TikZ arrows rerouted after visual check |
 | 102 | `python -m tests.test_report_numbers` | 3s | PASS after rewording 2 versions ("transformers 5", "jina-v2") into `\texttt{}`; allowlist extended for F1, Graph-R1, Jina Embeddings 2, v0/v1, "95\%", template author placeholders, TikZ option lists and dimensions |
+
+## Phase 3 — Step 3: build and check
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 103 | `cd report && latexmk -pdf -interaction=nonstopmode main.tex` | ~6s | **0 errors, 0 undefined references/citations, no "??" in the PDF text; 13 pages** (no page limit in the template). 1 overfull hbox: generated `tables/historyqa_budgets.tex`, 6.8pt, left unedited. Nothing cut |
+| 104 | `make test` (adds `tests.test_report_numbers`; 10 modules) with md5 of data/index and results/*.json before/after | 68s | **all PASS**; data/index and results unchanged |
+| 105 | Makefile: new `report` target (export numbers → regenerate report tables/figures → latexmk) | — | — |
+| 106 | write `report/CLAIM_AUDIT.md` | — | 13 abstract and 5 conclusion claims mapped to macros, tables and result files. Marginal-CI overlap for Chrono vs VersionRAG rechecked from the 4 LLM summaries: overlap for all 4 answerers × 2 scores. Wording tightened: SWE-bench sentence states the tie and the MS-MARCO @4k lead; "clearly helps" → "helps most" |

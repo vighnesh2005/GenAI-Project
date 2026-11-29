@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: all index index-no-ast benchmarks eval chronograph nosha figures paper test clean
+.PHONY: all index index-no-ast benchmarks eval chronograph nosha figures paper report test clean
 
 all: index index-no-ast benchmarks eval chronograph nosha figures paper
 
@@ -42,8 +42,14 @@ test:
 	$(PYTHON) -m tests.test_llm_eval_harness
 	$(PYTHON) -m tests.test_hotcache_isolation
 	$(PYTHON) -m tests.test_tables_latex
+	$(PYTHON) -m tests.test_report_numbers
 	$(PYTHON) -m tests.test_dual_state_and_cache
 	$(PYTHON) -m tests.smoke_test
+
+report:
+	$(PYTHON) -m src.eval.export_paper_numbers
+	$(PYTHON) -m src.eval.generate_figures_and_tables --tables-dir report/tables --figures-dir report/figures
+	cd report && latexmk -pdf -interaction=nonstopmode main.tex
 
 clean:
 	rm -rf data/index data/index_no_ast results/
