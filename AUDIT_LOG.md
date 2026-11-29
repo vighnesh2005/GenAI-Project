@@ -243,3 +243,13 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 119 | tone grep (`prove|decisive|confirms? necessity|outperform|clearly`) on main.tex + compact tables | <1s | none |
 | 120 | `pdftoppm -r 100` on all 6 pages, each read | — | no overflow or orphan headings; tables legible; references sorted (ACM numeric, alphabetical), 42 keys, no duplicates, all cited; repository URL present in §5.1. Bib fix: `{Condorcet}` capitalised in the Cormack title (Crossref had lower case) |
 | 121 | `latexmk`; `tests.test_report_numbers` | ~6s | 0 errors / undefined / overfull; PASS |
+
+## Phase 3b — Step 4: verify and package
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 122 | `latexmk -C && latexmk -pdf main.tex` (clean build) | ~6s | 0 errors, 0 undefined refs/cites, 0 overfull boxes; **6 pages; References heading on page 5, right column (y≈163 pt)**. Body ≈ 4.6 pages; about 165 lines (≈1.4 pages) of the 6-page allowance unused (49 lines left on p.5 right column + 116 on p.6, line pitch 10.93 pt) |
+| 123 | `pdffonts main.pdf` | <1s | 9 fonts (Libertine, Biolinum, LibertineMath, txfonts, Inconsolata), all Type 1, all embedded and subset |
+| 124 | `make test` (10 modules) with md5 of data/index and results/*.json before/after | 68s | **all PASS**; data/index and results unchanged |
+| 125 | `report/CLAIM_AUDIT.md` rewritten for the 6-page text | — | 12 abstract and 5 conclusion claims → macros, compact tables, result files |
+| 126 | `submission/GenAI_IIITDM2026.pdf` (copy of report/main.pdf); `submission/GenAI_IIITDM2026_source.zip` (main.tex, numbers.tex, references.bib, acmart.cls, ACM-Reference-Format.bst, tables_compact/*.tex, figures_compact/*.png; 10 files, 361 KB) | <1s | unzipped into an empty scratch dir and built with latexmk: 0 errors / undefined / overfull, 6 pages; `pdftotext` output identical to the submission PDF |
