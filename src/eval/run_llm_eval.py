@@ -17,6 +17,7 @@ from src.graph.graph_retriever import ChronoGraphRetriever
 from src.indexer.ast_chunker import normalize_code
 from src.indexer.git_indexer import tokenize_code
 from src.llm import CachedLLMClient
+from src.eval.raw_results import RawWriter, read_raw
 from src.retriever.search import VersionRAGRetriever
 from src.runtime_env import runtime_env
 
@@ -280,50 +281,59 @@ def run_llm_eval(
         "systems": {},
     }
 
-    with raw_path.open("w", encoding="utf-8") as fh:
-        for sys_name in eval_sys:
-            fn = systems[sys_name]
-            rows = []
-            for idx, q in enumerate(subset, start=1):
-                resp = fn(str(q["question"]), budget, str(q["repo"]))
-                ctx = str(resp.get("context_text", ""))[:14000]
-                fmt_hint = format_hint_for_question(str(q["question"]))
-                ans_prompt = f"Context:\n{ctx}\n\nQuestion: {q['question']}\n{fmt_hint}\nDirect answer:"
-                llm_resp = llm.complete(prompt=ans_prompt, system=ANSWER_SYSTEM_PROMPT, max_tokens=500, json_mode=False)
-                ans_text = llm_resp.text.strip()
-                det_ok = deterministic_llm_answer_score(q, ans_text)
-                judge_ok, judge_parsed, judge_raw = judge_with_llm_detail(judge_llm, q, ans_text)
-                rec = {
-                    "qid": q["qid"],
-                    "type": q["type"],
-                    "repo": q["repo"],
+    # Phase A: every answer first, then Phase B: every judgement. Same prompts and deterministic calls
+    # as interleaving them, but the answerer and judge models are not swapped in/out of VRAM per question
+    # (gemma4:e4b + qwen3:14b do not fit together on a 16 GB GPU: ~3.5 s per swap).
+    answers: List[Dict[str, object]] = []
+    for sys_name in eval_sys:
+        fn = systems[sys_name]
+        for idx, q in enumerate(subset, start=1):
+            resp = fn(str(q["question"]), budget, str(q["repo"]))
+            ctx = str(resp.get("context_text", ""))[:14000]
+            fmt_hint = format_hint_for_question(str(q["question"]))
+            ans_prompt = f"Context:\n{ctx}\n\nQuestion: {q['question']}\n{fmt_hint}\nDirect answer:"
+            llm_resp = llm.complete(prompt=ans_prompt, system=ANSWER_SYSTEM_PROMPT, max_tokens=500, json_mode=False)
+            answers.append({"sys_name": sys_name, "q": q, "resp": resp, "llm_resp": llm_resp})
+            if idx % 10 == 0:
+                print(f"  [answer {sys_name}] {idx}/{len(subset)}", flush=True)
+
+    with RawWriter(raw_path) as raw:
+        for a in answers:
+            q, resp, llm_resp, sys_name = a["q"], a["resp"], a["llm_resp"], a["sys_name"]
+            ans_text = llm_resp.text.strip()  # type: ignore[union-attr]
+            judge_ok, judge_parsed, judge_raw = judge_with_llm_detail(judge_llm, q, ans_text)  # type: ignore[arg-type]
+            raw.write(
+                {
+                    "qid": q["qid"],  # type: ignore[index]
+                    "type": q["type"],  # type: ignore[index]
+                    "repo": q["repo"],  # type: ignore[index]
                     "system": sys_name,
                     "budget": budget,
                     "answerer": model,
                     "judge": j_model,
-                    "tokens_sent": resp.get("tokens_used", 0),
-                    "llm_tokens_in": llm_resp.tokens_in,
-                    "llm_tokens_out": llm_resp.tokens_out,
-                    "det_correct": det_ok,
+                    "tokens_sent": resp.get("tokens_used", 0),  # type: ignore[union-attr]
+                    "llm_tokens_in": llm_resp.tokens_in,  # type: ignore[union-attr]
+                    "llm_tokens_out": llm_resp.tokens_out,  # type: ignore[union-attr]
+                    "det_correct": deterministic_llm_answer_score(q, ans_text),  # type: ignore[arg-type]
                     "judge_correct": judge_ok,
                     "judge_parsed": judge_parsed,
                     "judge_raw": judge_raw[:200],
                     "answer_preview": ans_text[:250],
                 }
-                rows.append(rec)
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                fh.flush()
-                if idx % 5 == 0:
-                    print(f"  [{sys_name}] {idx}/{len(subset)} det={sum(r['det_correct'] for r in rows)/len(rows):.2f} judge={sum(r['judge_correct'] for r in rows)/len(rows):.2f}", flush=True)
+            )
 
-            summary["systems"][sys_name] = {
-                "n": len(rows),
-                "det_correct": bootstrap_ci([r["det_correct"] for r in rows]),
-                "judge_correct": bootstrap_ci([r["judge_correct"] for r in rows]),
-                "judge_unparsed": sum(1 for r in rows if not r["judge_parsed"]),
-                "tokens_sent": bootstrap_ci([float(r["tokens_sent"]) for r in rows]),
-            }
-            print(f"[LLM Eval DONE] {sys_name}: {summary['systems'][sys_name]}", flush=True)
+    rows_all = read_raw(raw_path)  # summary is computed from the raw file
+    for sys_name in eval_sys:
+        rows = [r for r in rows_all if r["system"] == sys_name]
+        summary["systems"][sys_name] = {
+            "n": len(rows),
+            "det_correct": bootstrap_ci([r["det_correct"] for r in rows]),
+            "judge_correct": bootstrap_ci([r["judge_correct"] for r in rows]),
+            "judge_unparsed": sum(1 for r in rows if not r["judge_parsed"]),
+            "judge_det_agreement": round(sum(1 for r in rows if r["det_correct"] == r["judge_correct"]) / max(1, len(rows)), 4),
+            "tokens_sent": bootstrap_ci([float(r["tokens_sent"]) for r in rows]),
+        }
+        print(f"[LLM Eval DONE] {sys_name}: {summary['systems'][sys_name]}", flush=True)
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
     summary["environment"] = runtime_env()
