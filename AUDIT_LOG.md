@@ -181,3 +181,11 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 92 | `which pdflatex latexmk bibtex` | <1s | TeX Live 2023 (pdfTeX 1.40.25), latexmk 4.83, bibtex, biber all present |
 | 93 | `latexmk -pdf -interaction=nonstopmode GenAI_IIITDM2026.tex` on a scratch copy of the untouched template | 4s | **compiles**, 2 pages, 0 errors, 0 overfull boxes |
 | 94 | write `report/TEMPLATE_NOTES.md` | — | class `[sigconf,authordraft]{acmart}`; 9 mandatory sections in fixed order; ≥20 related papers; no page limit stated; topic→section mapping recorded. `paper/main.tex` and `paper/GenAI_IIITDM2026.tex` (identical apart from the header comments) treated as untrusted prose references only |
+
+## Phase 3 — Step 1: single source of truth for numbers
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 95 | new `src/eval/export_paper_numbers.py`; `PYTHONHASHSEED=0 python -m src.eval.export_paper_numbers` | 0.5s | 274 `\newcommand` macros → `report/numbers.tex`, sidecar `report/numbers.json` (value + source file/key per macro). Reads results/*.json, phase2_analysis.json, archive_original/, data/index*/index_report.json, src/config.py; reuses the table generator's helpers so rounding matches the tables (% 1 dp, MRR 3 dp, paired deltas signed 1 dp). Spot-checked against PHASE2_REPORT: identical |
+| 96 | `python -m src.eval.generate_figures_and_tables --tables-dir report/tables --figures-dir report/figures --markdown <scratch>/RESULTS_report.md` | 2.6s | 14 tables + 8 figures into report/; `diff -r paper/tables report/tables` empty; RESULTS.md identical; md5 of results/*.json unchanged before/after. Template uses acmart (booktabs, caption above table), which the generated tables already follow, so no style adaptation needed |
+| 97 | new `tests/test_report_numbers.py`; `python -m tests.test_report_numbers` | 3s | PASS: scanner self-check; numbers.tex/json + 14 tables match a fresh regeneration; prose check skipped (main.tex not written yet) |
