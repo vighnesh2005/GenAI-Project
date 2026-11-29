@@ -172,3 +172,12 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 88 | `python -m src.eval.generate_figures_and_tables` + `tests.test_tables_latex` | 2s | 14 tables → paper/tables, 8 figures, RESULTS.md; 0 missing inputs; structure valid. Fix: "Agreement" column no longer bolded (highest agreement belongs to systems at 0%/0%) |
 | 89 | new `src/eval/analyze_phase2.py` → `results/phase2_analysis.json` (paired bootstrap by qid, 1,000 resamples, seed 42) | ~3s | ChronoGraphRAG − VersionRAG: as-of loc −17.8 pp [−33.3, −2.2]; as-of coupling +12.4 pp [+1.9, +23.0]; w/o-temporal identical on loc, −13.8 pp on coupling; LLM paired det/judge differences significant for qwen3:4b, gemma4:e4b (both) and gemma3:4b (judge); marginal CIs overlap for all answerers. Found: original LLM evals were self-judged for 3/4 answerers |
 | 90 | write PHASE2_REPORT.md | — | headline tables, 25-claim HOLDS/WEAKER/NO LONGER HOLDS check, ablations, LLM agreement, limitations. main.tex and README not edited |
+
+## Phase 3 — Step 0: template intake
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 91 | `mkdir report && cd report && unzip -q ../GenAI_IIITDM2026.zip` | <1s | 19 files: acmart.cls v2.19, ACM-Reference-Format.bst, biblatex acm styles, GenAI_IIITDM2026.tex (course template), stock sigconf samples, sample bibs/figures, acmguide.pdf. No figure folder |
+| 92 | `which pdflatex latexmk bibtex` | <1s | TeX Live 2023 (pdfTeX 1.40.25), latexmk 4.83, bibtex, biber all present |
+| 93 | `latexmk -pdf -interaction=nonstopmode GenAI_IIITDM2026.tex` on a scratch copy of the untouched template | 4s | **compiles**, 2 pages, 0 errors, 0 overfull boxes |
+| 94 | write `report/TEMPLATE_NOTES.md` | — | class `[sigconf,authordraft]{acmart}`; 9 mandatory sections in fixed order; ≥20 related papers; no page limit stated; topic→section mapping recorded. `paper/main.tex` and `paper/GenAI_IIITDM2026.tex` (identical apart from the header comments) treated as untrusted prose references only |
