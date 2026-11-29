@@ -48,7 +48,7 @@ test:
 
 report:
 	$(PYTHON) -m src.eval.export_paper_numbers
-	$(PYTHON) -m src.eval.generate_figures_and_tables --tables-dir report/tables --figures-dir report/figures
+	$(PYTHON) -m src.eval.generate_figures_and_tables --paper
 	cd report && latexmk -pdf -interaction=nonstopmode main.tex
 
 clean:

@@ -629,6 +629,188 @@ def t_appendix(inp: Inputs) -> List[Table]:
     return out
 
 
+# ----------------------------------------------------------------------------- compact (paper) tables
+# Four tables sized for the 6-page report (--paper). Same inputs, helpers and rounding as the full tables;
+# the full tables stay in RESULTS.md / paper/tables.
+COMPACT_LABELS = {"versionrag": "VersionRAG (Flat)", "versionrag_flat": "VersionRAG (Flat)", "chrono_flat_graph": "Flat Graph variant",
+                  "chronograph_no_rerank": "Flat Graph variant", "chrono_msmarco": "+MS-MARCO variant", "chronograph_msmarco": "+MS-MARCO variant",
+                  "chronographrag": "ChronoGraphRAG (ours)", "chrono_no_deps": "w/o dependency edges", "chrono_no_temporal": "w/o temporal edges",
+                  "chrono_no_hier": "w/o hier. pruning", "ablation_no_router": "w/o router", "ablation_no_lineage": "w/o lineage",
+                  "ablation_no_hybrid": "w/o hybrid (dense only)", "ablation_no_ast": "w/o AST chunking", "repo_map_pagerank": "Repo-Map (PageRank)"}
+
+
+def clabel(s: str) -> str:
+    return COMPACT_LABELS.get(s, SYSTEM_LABELS.get(s, s))
+
+
+def tc_historyqa(inp: Inputs, an: Optional[Dict] = None) -> Optional[Table]:
+    hqa = merge_systems(sec(inp.exp_appx, "historyqa"), sec(inp.chr_appx, "historyqa"))
+    if not hqa:
+        return None
+    nos = merge_systems(sec(inp.nosha, "systems"), sec(inp.chr_appx, "nosha_2k"))
+    main = [(clabel(s), s) for s in ("full_file_grep", "grep_sliding_window", "dense_snapshot", "bm25_only", "versionrag", "chronographrag") if s in hqa]
+    abl = [(clabel(s), s) for s in CORE_ABLATIONS if s in hqa]
+    cols = [
+        Col("Exact", lambda s: mean(at(hqa, s), "exact_version")),
+        Col("Answer", lambda s: mean(at(hqa, s), "answer_correct")),
+        Col("SF Exact", lambda s: mean(nos.get(s), "exact_version")),
+        Col("SF Answer", lambda s: mean(nos.get(s), "answer_correct")),
+    ]
+    return Table(
+        "c_historyqa",
+        f"HistoryQA ({n_str(block_n(hqa))}) and SHA-free (SF, {n_str((inp.nosha or {}).get('n_questions'))}) at a 2,000-token budget, \\%: "
+        "exact-version accuracy and answer present in the packed context. Core ablations remove one component from VersionRAG (Flat). "
+        "--: not run in the SHA-free suite.",
+        cols,
+        [("", main), ("Ablations of VersionRAG (Flat)", abl)],
+    )
+
+
+def tc_loc_cpl(inp: Inputs, an: Optional[Dict] = None) -> Optional[Table]:
+    la, ll = _loc_sections(inp.exp_asof, inp.chr_asof), _loc_sections(inp.exp_leak, inp.chr_leak)
+    ca, cl = sec(inp.chr_asof, "coupling"), sec(inp.chr_leak, "coupling")
+    if not (la and ca):
+        return None
+    # row payload: (localization key, coupling key); VersionRAG is auto-routed in the localization suite and
+    # forced to CURRENT in the coupling suite (the two suites' own configurations).
+    main = [("full_file_grep", "full_file_grep"), ("grep_sliding_window", None), ("repo_map_pagerank", "repo_map_pagerank"), ("dense_snapshot", "dense_snapshot"),
+            ("bm25_only", None), ("versionrag", "versionrag_flat"), ("chrono_flat_graph", "chrono_flat_graph"), ("chrono_msmarco", "chrono_msmarco"), ("chronographrag", "chronographrag")]
+    abl = [(s, s) for s in GRAPH_ABLATIONS]
+    L = lambda S, p, m, sc=100.0: mean(at(S, p[0]), m, sc) if p[0] else None  # noqa: E731
+    C = lambda S, p, m: mean(at(S, p[1]), m) if p[1] else None  # noqa: E731
+    cols = [
+        Col("Loc Rec", lambda p: L(la, p, "sym_recall")),
+        Col("Loc MRR", lambda p: L(la, p, "mrr", 1.0), "f3"),
+        Col("Loc Rec (leaky)", lambda p: L(ll, p, "sym_recall"), "f1", None),
+        Col("Cpl Rec", lambda p: C(ca, p, "cluster_recall")),
+        Col("Cpl Full Hit", lambda p: C(ca, p, "full_cluster_hit")),
+        Col("Cpl Rec (leaky)", lambda p: C(cl, p, "cluster_recall"), "f1", None),
+    ]
+    return Table(
+        "c_loc_cpl",
+        f"Bug localization (Loc, {n_str(block_n(la))}) and multi-function coupling (Cpl, {n_str(block_n(ca))}), as-of setting on the answerable subset, "
+        "2,000-token budget, \\% (MRR in [0,1]). Leaky columns: the same questions searched at HEAD (not bolded). "
+        "Localization: symbol hit rate and MRR; coupling: share of co-modified functions retrieved and all of them retrieved. "
+        "VersionRAG (Flat) is auto-routed in the localization suite and forced to current-code mode in the coupling suite. --: not run in that suite.",
+        cols,
+        [("", [(clabel(p[0]), p) for p in main]), ("Graph ablations of ChronoGraphRAG", [(clabel(p[0]), p) for p in abl])],
+        wide=True,
+    )
+
+
+def tc_swebench(inp: Inputs, an: Optional[Dict] = None) -> Optional[Table]:
+    ss = sec(inp.swe, "systems")
+    if not ss:
+        return None
+    rows = [(clabel(s), s) for s in ("bm25_only", "dense_snapshot", "versionrag_flat", "chronograph_no_rerank", "chronograph_msmarco", "chronographrag") if s in ss]
+    cols = [
+        Col("File @2k", lambda s: mean(at(ss, s), "file_recall")),
+        Col("Sym @2k", lambda s: mean(at(ss, s), "sym_recall")),
+        Col("File @4k", lambda s: mean(at(ss, s, "4000"), "file_recall")),
+        Col("Sym @4k", lambda s: mean(at(ss, s, "4000"), "sym_recall")),
+    ]
+    return Table(
+        "c_swebench",
+        f"SWE-bench Lite localization ({n_str((inp.swe or {}).get('n_instances'))} issues), file and symbol recall at 2k and 4k tokens, \\%. "
+        "Each issue is indexed from its own checkout at the base commit.",
+        cols,
+        [("", rows)],
+    )
+
+
+def tc_llm(inp: Inputs, an: Optional[Dict] = None) -> Optional[Table]:
+    present = [(m, s) for m, s in inp.llm.items() if s]
+    if not present:
+        return None
+    naive = ("full_file_grep", "dense_snapshot")
+
+    def pair(summ: Dict, s: str) -> str:
+        b = summ["systems"][s]
+        return f"{b['det_correct']['mean'] * 100:.1f} / {b['judge_correct']['mean'] * 100:.1f}"
+
+    def naive_best(summ: Dict) -> str:
+        d = max(summ["systems"][s]["det_correct"]["mean"] for s in naive if s in summ["systems"])
+        j = max(summ["systems"][s]["judge_correct"]["mean"] for s in naive if s in summ["systems"])
+        return f"{d * 100:.1f} / {j * 100:.1f}"
+
+    def sig(model: str) -> str:
+        a = ((an or {}).get("llm") or {}).get(model) or {}
+        got = [k + ("+" if a[key]["diff"] > 0 else "$-$") for k, key in (("det", "chrono_vs_versionrag_det"), ("judge", "chrono_vs_versionrag_judge")) if (a.get(key) or {}).get("significant")]
+        return ", ".join(got) if got else "none"
+
+    any_s = present[0][1]
+    judge = (any_s.get("judge") or {}).get("model", any_s.get("judge_model"))
+    cols = [
+        Col("Ours", lambda p: pair(p[1], "chronographrag"), "str", None),
+        Col("VersionRAG", lambda p: pair(p[1], "versionrag_flat"), "str", None),
+        Col("Naive", lambda p: naive_best(p[1]), "str", None),
+        Col("Paired sig.", lambda p: sig(p[0]), "str", None),
+    ]
+    return Table(
+        "c_llm_eval",
+        f"End-to-end accuracy with local LLMs, deterministic / judged (\\%), {n_str(any_s.get('n_questions'))} HistoryQA questions per answerer, "
+        f"{any_s.get('budget'):,}-token budget, judge {judge}, temperature {any_s.get('temperature'):g}, seed {any_s.get('seed')}. "
+        "Ours = ChronoGraphRAG; VersionRAG = VersionRAG (Flat, auto-routed); Naive = best of Full-File Grep and Dense Snapshot per score. "
+        "Paired sig.: scores for which the paired bootstrap 95\\% CI of Ours $-$ VersionRAG excludes 0, with the sign of the difference.",
+        cols,
+        [("", [(m, (m, s)) for m, s in present])],
+        first_header="Answerer",
+    )
+
+
+def fc_graph_ablations(inp: Inputs, out: Path) -> Optional[str]:
+    """Single-column figure for the report: localization vs coupling recall for VersionRAG (Flat), ChronoGraphRAG
+    and its three graph ablations (as-of, answerable, 2k), 95% bootstrap CIs."""
+    la, ca = _loc_sections(inp.exp_asof, inp.chr_asof), sec(inp.chr_asof, "coupling")
+    groups = [("Version-\nRAG (Flat)", "versionrag", "versionrag_flat"), ("Ours", "chronographrag", "chronographrag"),
+              ("w/o dep.\nedges", "chrono_no_deps", "chrono_no_deps"), ("w/o temp.\nedges", "chrono_no_temporal", "chrono_no_temporal"),
+              ("w/o hier.\npruning", "chrono_no_hier", "chrono_no_hier")]
+    if not all(at(la, g[1]) and at(ca, g[2]) for g in groups):
+        return None
+
+    def cis(S, s, m):
+        c = ci(at(S, s), m)
+        return (c[1], c[2]) if c else (0.0, 0.0)
+
+    fig, ax = plt.subplots(figsize=(3.4, 2.35))
+    _bars(ax, [g[0] for g in groups], [
+        (f"Localization symbol recall (n={block_n(la)})", PALETTE[0], [mean(at(la, g[1]), "sym_recall") for g in groups], [cis(la, g[1], "sym_recall") for g in groups]),
+        (f"Coupling cluster recall (n={block_n(ca)})", PALETTE[1], [mean(at(ca, g[2]), "cluster_recall") for g in groups], [cis(ca, g[2], "cluster_recall") for g in groups]),
+    ])
+    ax.set_xticklabels([g[0] for g in groups], rotation=0, ha="center", fontsize=5.6)
+    ax.tick_params(axis="y", labelsize=6.5)
+    ax.set_ylim(0, 100)
+    _style(ax, "", "% (as-of, 2k tokens)")
+    ax.yaxis.label.set_size(7)
+    ax.legend(fontsize=6.3, frameon=False, loc="upper left", ncol=1)
+    fig.patch.set_facecolor(SURFACE)
+    fig.tight_layout(pad=0.3)
+    path = out / "graph_ablations_compact.png"
+    fig.savefig(path, dpi=300, facecolor=SURFACE)
+    plt.close(fig)
+    return path.name
+
+
+COMPACT_TABLES = [tc_historyqa, tc_loc_cpl, tc_swebench, tc_llm]
+
+
+def generate_compact(inp: Inputs, tables_dir: Path, analysis: Path, figures_dir: Optional[Path] = None) -> List[str]:
+    tables_dir.mkdir(parents=True, exist_ok=True)
+    an = json.loads(analysis.read_text(encoding="utf-8")) if analysis.exists() else None
+    out = []
+    for fn in COMPACT_TABLES:
+        t = fn(inp, an)
+        if t:
+            (tables_dir / f"{t.name}.tex").write_text(t.latex(), encoding="utf-8")
+            out.append(f"{t.name}.tex")
+    if figures_dir is not None:
+        figures_dir.mkdir(parents=True, exist_ok=True)
+        name = fc_graph_ablations(inp, figures_dir)
+        if name:
+            out.append(f"{figures_dir.name}/{name}")
+    return out
+
+
 # ----------------------------------------------------------------------------- figures
 def _style(ax, title: str, ylabel: str) -> None:
     ax.set_facecolor(SURFACE)
@@ -886,9 +1068,16 @@ def main() -> None:
     ap.add_argument("--index-v0", type=Path, default=DATA_DIR / "index_v0")
     ap.add_argument("--bench-v1", type=Path, default=BENCHMARK_DIR)
     ap.add_argument("--bench-v0", type=Path, default=DATA_DIR / "benchmarks_v0")
+    ap.add_argument("--paper", action="store_true", help="only write the compact report tables (default dir report/tables_compact)")
     args = ap.parse_args()
     ensure_dirs()
     inp = Inputs(args.results_dir, args.archive_dir or args.results_dir / "archive_original", args.index_v1, args.index_v0, args.bench_v1, args.bench_v0)
+    if args.paper:
+        tdir = args.tables_dir if args.tables_dir != PAPER_DIR / "tables" else PAPER_DIR.parent / "report" / "tables_compact"
+        fdir = args.figures_dir if args.figures_dir != FIGURES_DIR else PAPER_DIR.parent / "report" / "figures_compact"
+        names = generate_compact(inp, tdir, args.results_dir / "phase2_analysis.json", fdir)
+        print(f"compact tables ({len(names)}) -> {tdir}: {', '.join(names)}")
+        return
     w = generate(inp, args.tables_dir, args.figures_dir, args.markdown or args.results_dir / "RESULTS.md")
     print(f"tables ({len(w['tables'])}): {', '.join(w['tables'])}")
     print(f"figures ({len(w['figures'])}): {', '.join(w['figures'])}")
