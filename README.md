@@ -24,6 +24,10 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
+
+# Reproducible option: install the exact versions that passed both tests
+# (Python 3.12, Linux x86_64; includes CUDA 13 torch wheels):
+# pip install -r requirements.lock
 ```
 
 ### 2. Verify Installation & Run Smoke Tests
