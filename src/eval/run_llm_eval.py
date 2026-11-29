@@ -8,7 +8,7 @@ import re
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 from src.config import FREE_FALLBACK_MODELS, INDEX_DIR, RANDOM_SEED, RESULTS_DIR, ensure_dirs
 from src.eval.baselines import FullFileGrepBaseline
@@ -139,10 +139,60 @@ def deterministic_llm_answer_score(q: Dict[str, object], answer: str) -> float:
     return 0.0
 
 
+_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
+_FENCE_RE = re.compile(r"```(?:json)?", re.IGNORECASE)
+_VERDICT_RE = re.compile(r'"correct"\s*:\s*"?(true|false)"?', re.IGNORECASE)
+
+
+def _as_bool(val: object) -> Optional[bool]:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str) and val.strip().lower() in ("true", "false"):
+        return val.strip().lower() == "true"
+    return None
+
+
+def parse_judge_verdict(text: str) -> Optional[bool]:
+    """Parse a judge reply into True/False, or None if no verdict can be found.
+
+    Robust to reasoning models: <think>...</think> blocks are removed (an unterminated <think> drops
+    everything after it), markdown fences are ignored, and when several verdicts appear the LAST one
+    wins. String booleans ("false") are parsed as booleans, never via bool("false") == True.
+    """
+    t = _THINK_BLOCK_RE.sub("", text or "")
+    low = t.lower()
+    if "<think>" in low:  # reasoning never closed: no final answer after it
+        t = t[: low.index("<think>")]
+    t = _FENCE_RE.sub("", t).strip()
+    try:
+        parsed = json.loads(t)
+        if isinstance(parsed, dict) and "correct" in parsed:
+            return _as_bool(parsed["correct"])
+    except Exception:
+        pass
+    verdict: Optional[bool] = None
+    for m in re.finditer(r"\{[^{}]*\}", t):
+        try:
+            obj = json.loads(m.group(0))
+        except Exception:
+            continue
+        if isinstance(obj, dict) and "correct" in obj and _as_bool(obj["correct"]) is not None:
+            verdict = _as_bool(obj["correct"])
+    if verdict is not None:
+        return verdict
+    hits = _VERDICT_RE.findall(t)
+    return hits[-1].lower() == "true" if hits else None
+
+
 def judge_with_llm(llm: CachedLLMClient, q: Dict[str, object], answer: str) -> float:
+    return judge_with_llm_detail(llm, q, answer)[0]
+
+
+def judge_with_llm_detail(llm: CachedLLMClient, q: Dict[str, object], answer: str) -> Tuple[float, bool, str]:
+    """(score, verdict_parsed, raw judge text). Empty/refusal answers score 0 without calling the judge."""
     low = answer.strip().lower()
     if not low or _is_refusal(low):
-        return 0.0
+        return 0.0, True, "<not judged: empty or refusal>"
     gt_ref = str(q.get("gt_answer", ""))[:1200]
     prompt = (
         f"Question: {q['question']}\n"
@@ -152,15 +202,8 @@ def judge_with_llm(llm: CachedLLMClient, q: Dict[str, object], answer: str) -> f
         "Return JSON {\"correct\": true} if the candidate answer provides the correct code/commit/diff/reason, else {\"correct\": false}."
     )
     resp = llm.complete(prompt=prompt, system=JUDGE_SYSTEM_PROMPT, max_tokens=40, json_mode=True)
-    txt = resp.text.strip()
-    try:
-        parsed = json.loads(txt)
-        return 1.0 if bool(parsed.get("correct")) else 0.0
-    except Exception:
-        m = re.search(r'"correct"\s*:\s*(true|false)', txt.lower())
-        if m:
-            return 1.0 if m.group(1) == "true" else 0.0
-        return 0.0
+    verdict = parse_judge_verdict(resp.text)
+    return (1.0 if verdict else 0.0), verdict is not None, resp.text
 
 
 def run_llm_eval(
@@ -249,7 +292,7 @@ def run_llm_eval(
                 llm_resp = llm.complete(prompt=ans_prompt, system=ANSWER_SYSTEM_PROMPT, max_tokens=500, json_mode=False)
                 ans_text = llm_resp.text.strip()
                 det_ok = deterministic_llm_answer_score(q, ans_text)
-                judge_ok = judge_with_llm(judge_llm, q, ans_text)
+                judge_ok, judge_parsed, judge_raw = judge_with_llm_detail(judge_llm, q, ans_text)
                 rec = {
                     "qid": q["qid"],
                     "type": q["type"],
@@ -263,6 +306,8 @@ def run_llm_eval(
                     "llm_tokens_out": llm_resp.tokens_out,
                     "det_correct": det_ok,
                     "judge_correct": judge_ok,
+                    "judge_parsed": judge_parsed,
+                    "judge_raw": judge_raw[:200],
                     "answer_preview": ans_text[:250],
                 }
                 rows.append(rec)
@@ -275,6 +320,7 @@ def run_llm_eval(
                 "n": len(rows),
                 "det_correct": bootstrap_ci([r["det_correct"] for r in rows]),
                 "judge_correct": bootstrap_ci([r["judge_correct"] for r in rows]),
+                "judge_unparsed": sum(1 for r in rows if not r["judge_parsed"]),
                 "tokens_sent": bootstrap_ci([float(r["tokens_sent"]) for r in rows]),
             }
             print(f"[LLM Eval DONE] {sys_name}: {summary['systems'][sys_name]}", flush=True)
