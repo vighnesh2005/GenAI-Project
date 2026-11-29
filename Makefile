@@ -32,6 +32,7 @@ paper:
 
 test:
 	$(PYTHON) -m tests.test_reproducibility
+	$(PYTHON) -m tests.test_index_coverage
 	$(PYTHON) -m tests.test_dual_state_and_cache
 	$(PYTHON) -m tests.smoke_test
 

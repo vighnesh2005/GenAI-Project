@@ -52,3 +52,19 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 28 | `python -m tests.test_dual_state_and_cache` | 17s | **PASS** (slower than 6s because models now load on CUDA by default) |
 | 29 | `python -m tests.smoke_test` (md5 of `data/index/*` before/after) | 36s | **PASS**. Built its own index in `data/smoke_index`, cloned click at pin `08b803c` into `data/smoke_repos` (GitHub fetch-by-SHA works). Same top hits as the CPU run on 2026-11-28. `data/index` md5 unchanged; new in-test `[Isolation OK]` assertion passed |
 | 30 | scratchpad `device_check.py`: `clone_repo()` on the 5 real clones; embed 300 real chunks on cpu and cuda | ~45s | All 5 clones already at pin (no-op). cpu 11.9 chunks/s vs cuda 61.4 chunks/s (5.2×). cpu-vs-cuda cosine min 1.000000, max abs diff 3.4e-7 |
+
+## Phase 1 — indexer base-snapshot bug (found while building Fix 2; user decision: fix + rebuild)
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 31 | scratchpad `asof_answerability.py` on v0 benchmarks | <1s | Loc: 7/80 GT symbols created in C (3 qs fully, 3 partly unanswerable as-of); Coupling: 12/164 (9 partly). User chose **answerable subset, both settings on identical questions**, full-50 leaky kept as labelled appendix |
+| 32 | `git ls-tree -r --name-only HEAD -- '*.py'` in data/repos/click | <1s | **0 files** (vs 91 real .py): ls-tree does not glob-match pathspecs. `VersionRAGIndexer._list_py_files_at_commit` used this, so the window's **base snapshot was empty** in all 5 repos (0 lineage rows at commit_order 0). Files untouched in the window were missing (click 10, rich 38, flask 1, requests 1); every symbol's lineage started at its file's first in-window touch |
+| 33 | scratchpad check of v0 as-of snapshots | ~20s | v0 C^ snapshots missed on average 28.9% (loc) / 21.9% (coupling) of the real .py files; 2/12 coupling "created-in-C" GT symbols actually existed at C^. User chose **fix + rebuild, archive v0** |
+| 34 | fix `_list_py_files_at_commit` (list all paths, filter `.py` in Python; raise on git error); extract `VersionRAGIndexer.is_indexable_path`; new `tests/test_index_coverage.py` | — | — |
+| 35 | `python -m tests.test_index_coverage` on the **v0** index | 4s | synthetic test PASS; real-index test **FAIL as expected** (click missing `examples/...`) — the test detects the bug |
+| 36 | `mv data/index data/index_v0; mv data/benchmarks data/benchmarks_v0; rm -rf data/smoke_index data/smoke_repos` | <1s | v0 artifacts kept for the appendix rerun |
+| 37 | `python -m src.indexer.cli --repos click flask httpx requests rich --commits 200 --device auto` | **196s** (GPU) | exit 0. 955 commits, 15,742 occurrences → 9,600 unique (39.02% dedup), 91.39 MB, embed 176.23s on cuda. Graph 3,256 nodes / 27,061 edges |
+| 38 | `build_historyqa --per-type 50 --sanity 20`, `build_localization --n 50`, `build_coupling_bench --n 50` (same RANDOM_SEED=42, builders unchanged) | 0.7s / 0.1s / 0.4s | 200/180/20, 50 (99 eligible), 50 (107 eligible). Pools 5606/209/5606/3363 (v0 5330/189/5330/3241). Same question as v0: HQA 20/180, loc 34/50, coupling 44/50 |
+| 39 | `fetch_swebench_30()` | 8.0s | 30; `cmp` with v0 file: **identical**. SWE-bench eval uses its own checkouts at each instance's base_commit and its own `git ls-tree -r` without a pathspec (`run_swebench_lite.py:173`), never VersionRAGIndexer → unaffected by the bug |
+| 40 | as-of answerability on v1 benchmarks | ~10s | **loc 45/50 answerable** (72/78 GT at C^), **coupling 43/50** (152/160) — replaces 44/41 from v0 |
+| 41 | unit tests: test_reproducibility, test_index_coverage, test_dual_state_and_cache, test_asof, smoke_test | 5s / 4s / 20s / 4s / 35s | all **PASS**; coverage test: click 30, flask 35, httpx 23, requests 22, rich 144 indexed .py files at HEAD == git ls-tree (filtered, non-empty) |

@@ -265,14 +265,25 @@ class VersionRAGIndexer:
         return commits
 
     def _list_py_files_at_commit(self, repo_path: Path, commit_sha: str) -> List[str]:
-        res = _run_git(repo_path, ["ls-tree", "-r", "--name-only", commit_sha, "--", "*.py"])
+        # NOTE: `git ls-tree ... -- '*.py'` does not glob-match pathspecs (it matched 0 files in all 5
+        # repos), which left the window's base snapshot empty. List every path and filter here instead.
+        res = _run_git(repo_path, ["ls-tree", "-r", "--name-only", commit_sha])
         if res.returncode != 0:
-            return []
+            raise RuntimeError(f"git ls-tree failed for {repo_path}@{commit_sha}: {res.stderr}")
         return [
             p.strip()
             for p in res.stdout.splitlines()
             if p.strip().endswith(".py")
         ]
+
+    @classmethod
+    def is_indexable_path(cls, p: str, include_tests: bool = False) -> bool:
+        """The indexer's file filter: .py, not vendored, and (by default) not a test file."""
+        if not p.endswith(".py") or cls._should_skip_path(p):
+            return False
+        if not include_tests and (p.startswith("tests/") or "/tests/" in p or p.startswith("test_")):
+            return False
+        return True
 
     @staticmethod
     def _should_skip_path(path: str) -> bool:
@@ -312,11 +323,7 @@ class VersionRAGIndexer:
         commit_rows: List[Tuple] = []
 
         def allow_file(p: str) -> bool:
-            if not p.endswith(".py") or self._should_skip_path(p):
-                return False
-            if not include_tests and (p.startswith("tests/") or "/tests/" in p or p.startswith("test_")):
-                return False
-            return True
+            return self.is_indexable_path(p, include_tests=include_tests)
 
         try:
             # Initialize from the oldest commit in the window
