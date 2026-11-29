@@ -1,6 +1,8 @@
 torch>=2.2.0
-transformers>=4.40.0
-sentence-transformers>=3.0.0
+# jina-v2 remote code uses find_pruneable_heads_and_indices, removed in transformers 5
+transformers>=4.44.0,<5
+# sentence-transformers 6.x requires transformers>=5, so cap at 5.x to match the pin above
+sentence-transformers>=3.0.0,<6
 faiss-cpu>=1.8.0
 rank-bm25>=0.2.2
 tree-sitter>=0.24.0

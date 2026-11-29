@@ -17,11 +17,11 @@ from typing import Dict, List, Optional, Set, Tuple
 import faiss
 import numpy as np
 from rank_bm25 import BM25Okapi
-from sentence_transformers import CrossEncoder
 
-from src.config import BENCHMARK_DIR, DATA_DIR, EMBEDDING_MODEL, RANDOM_SEED, RESULTS_DIR, ensure_dirs, load_code_embedder
+from src.config import BENCHMARK_DIR, DATA_DIR, EMBEDDING_MODEL, RANDOM_SEED, RESULTS_DIR, ensure_dirs, load_code_embedder, load_cross_encoder
 from src.eval.run_experiments import _f1_score, bootstrap_ci
 from src.graph.graph_builder import Graph4DBuilder
+from src.runtime_env import runtime_env
 from src.indexer.ast_chunker import chunk_python_ast, chunk_python_sliding_window, count_tokens
 from src.indexer.git_indexer import GitBatchReader, tokenize_code
 
@@ -139,10 +139,7 @@ def evaluate_swebench_lite(budgets: Tuple[int, ...] = (2000, 4000)) -> Dict[str,
         by_repo[str(inst["repo"])].append(inst)
 
     embedder = load_code_embedder(EMBEDDING_MODEL)
-    try:
-        reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-12-v2", device="cpu", local_files_only=True)
-    except Exception:
-        reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-12-v2", device="cpu")
+    reranker = load_cross_encoder("cross-encoder/ms-marco-MiniLM-L-12-v2")
 
     systems_list = [
         "full_file_grep",
@@ -487,6 +484,7 @@ def evaluate_swebench_lite(budgets: Tuple[int, ...] = (2000, 4000)) -> Dict[str,
     with (RESULTS_DIR / "swebench_lite_raw.jsonl").open("w", encoding="utf-8") as fh:
         for r in raw_records:
             fh.write(json.dumps(r) + "\n")
+    summary["environment"] = runtime_env()
     (RESULTS_DIR / "swebench_lite_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 

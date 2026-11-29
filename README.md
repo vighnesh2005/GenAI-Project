@@ -1,12 +1,12 @@
 # ChronoGraphRAG: Hierarchical, Relational, Temporal, and Dual-State Code Retrieval for Token-Efficient Coding Agents
 
-**ChronoGraphRAG** is a CPU-friendly, MCP-enabled retrieval layer built for coding agents (**Antigravity, Codex, Claude Code, Cursor**). It models Python codebases across four orthogonal axes:
+**ChronoGraphRAG** is an MCP-enabled retrieval layer built for coding agents (**Antigravity, Codex, Claude Code, Cursor**). It models Python codebases across four orthogonal axes:
 1. **Hierarchy (`D1–D2`)**: `Repo → Package → Module → Class (skeleton + docstring) → Method / Function` via `tree-sitter-python`.
 2. **Dependencies (`D3`)**: AST-extracted `CALLS`, `INHERITS`, and `IMPORTS` edges + PageRank centrality.
 3. **Commit Time (`D4`)**: Normalized SHA-256 content-hash deduplication, SQLite `lineage` (`EVOLVES_TO`, `RENAMED_FROM`), and historical `CO_CHANGED_WITH` commit coupling.
 4. **Dual State (`WORKING_TREE` vs. `COMMITTED_HISTORY`)**: Strictly isolates live uncommitted edits (`git status --porcelain`) from immutable committed git history, backed by a two-tier **Hot-Chunk LRU & SQLite Frequency Cache**.
 
-All experimental artifacts live in [`results/`](results/) and the compiled IIITDM ACM report lives at the repository root in [`GenAI_IIITDM2026.pdf`](GenAI_IIITDM2026.pdf) / [`GenAI_IIITDM2026.tex`](GenAI_IIITDM2026.tex) (mirrored in [`paper/`](paper/)).
+All experimental artifacts live in [`results/`](results/) and the final report, written in the course template, is [`report/main.pdf`](report/main.pdf) (source `report/main.tex`). The older `GenAI_IIITDM2026.pdf` and `paper/` predate the audit and their numbers are superseded.
 
 ---
 
@@ -24,6 +24,10 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
+
+# Reproducible option: install the exact versions that passed both tests
+# (Python 3.12, Linux x86_64; includes CUDA 13 torch wheels):
+# pip install -r requirements.lock
 ```
 
 ### 2. Verify Installation & Run Smoke Tests
@@ -60,77 +64,111 @@ Add this server to your MCP client config (e.g., `mcp_config.json` / `.codex/con
 
 ## Key Verified Results
 
-### 1. AST Index Deduplication & 4-Axis Graph (5 Repos, 955 Commits, `jina-embeddings-v2-base-code`)
-- **AST Index**: `14,824` occurrences → `8,933` unique embedded chunks (`39.74%` dedup), `82.37 MB`, `129.25s` embed time.
-- **No-AST Sliding Window**: `40,892` occurrences → `32,104` unique embedded chunks (`21.49%` dedup), `173.43 MB`, `856.67s` embed time (**3.6× more chunks, 6.6× slower embedding**).
-- **4-Axis Graph (`1.05s` build)**: `3,056` nodes and `26,162` edges (`3,051` `CONTAINS`, `6,925` `CALLS`, `592` `IMPORTS`, `198` `INHERITS`, `8,112` `EVOLVES_TO`, `6,930` `CO_CHANGED_WITH`, `354` `RENAMED_FROM`).
+<!-- BEGIN GENERATED RESULTS (src/eval/export_readme_results.py; do not edit by hand) -->
 
-### 2. HistoryQA (`N=180` eval, `20` sanity), SHA-Free (`N=80`), & Bug Localization (`N=50`) @ 2,000 Tokens
-| System | HQA Rec / Prec / F1 (%) | HQA Exact-Ver (%) | HQA Answer (%) | SHA-Free Exact / Ans (%) | Loc Sym Rec (%) | Loc MRR |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Full-File Grep | 77.2 / 76.1 / 76.4 | 0.0 | 8.9 | 0.0 / — | 24.0 | 0.240 |
-| Grep + Window | 79.4 / 43.4 / 53.4 | 0.0 | 11.7 | — | 28.0 | 0.162 |
-| Repo-Map (PageRank) | — | — | — | — | 36.0 | 0.194 |
-| Dense Snapshot (HEAD) | 65.6 / 23.8 / 32.4 | 1.7 | 11.7 | — | 34.0 | 0.206 |
-| BM25-Only | 83.3 / 36.5 / 47.9 | 1.7 | 16.1 | — | 36.0 | 0.282 |
-| VersionRAG (Flat) | **96.7** / 68.4 / **75.9** | 80.6 | 75.6 | 61.3 / 57.5 | 36.0 | **0.303** |
-| **ChronoGraphRAG (Ours)** | 96.1 / 68.1 / 75.8 | **91.1 [86.7, 95.0]** | **93.3 [89.4, 96.7]** | **73.8 / 72.5** | **42.0** | 0.299 |
+All numbers below are generated from `results/` by `src/eval/export_paper_numbers.py` (same values and rounding as the report). Main budget 2,000 tokens; 95% bootstrap CIs; "paired" = paired bootstrap by question (1,000 resamples, seed 42), from `results/phase2_analysis.json`. Hardware: NVIDIA RTX 2000 Ada Generation (15.6 GiB), Xeon w5-2565X; `PYTHONHASHSEED=0`. Commit-derived tasks use the leakage-free **as-of** setting on the answerable subset (see Corrections). Full tables: [`results/RESULTS.md`](results/RESULTS.md), report: [`report/main.pdf`](report/main.pdf).
 
-*ChronoGraphRAG HistoryQA scaling across budgets*: **81.7%** (`500` tok, F1 `87.3%`) → **88.9%** (`1k`, F1 `81.5%`) → **93.3%** (`2k`, F1 `75.8%`) → **96.1%** (`4k`) → **96.7%** (`8k`).
+| Task (n) | ChronoGraphRAG | VersionRAG (flat) | Paired difference [95% CI] | Verdict |
+|---|---|---|---|---|
+| HistoryQA exact-version (n=180) | 93.9% [90.0, 97.2] | 85.0% | — | ChronoGraphRAG ahead; snapshot baselines ≤ 2.2% |
+| HistoryQA answer in context (n=180) | 94.4% | 83.3% | — | ChronoGraphRAG ahead |
+| SHA-free exact-version (n=80) | 87.5% | 77.5% | — | ChronoGraphRAG ahead |
+| Coupling cluster recall, as-of (n=43) | 70.6% | 58.1% | +12.4 pp [+1.9, +23.0] | ChronoGraphRAG significantly ahead |
+| Coupling full-cluster hit, as-of (n=43) | 46.5% | 30.2% | +16.3 pp [0.0, +30.2] | borderline (CI touches 0) |
+| Bug localization symbol recall, as-of (n=45) | 33.3% | 51.1% | −17.8 pp [−33.3, −2.2] | **VersionRAG significantly ahead** |
+| Bug localization MRR, as-of (n=45) | 0.183 | 0.424 | — | VersionRAG ahead |
+| SWE-bench Lite file recall @2,000 (n=30) | 73.3% | 60.0% | — | tie with ChronoGraph (Flat Graph) 73.3%; at 4,000 tokens +MS-MARCO leads (86.7% vs 83.3%) |
 
-### 3. Multi-Function Agent Coupling (`N=50`) & Hot-Chunk Cache
-| System | Cluster Rec @2k (%) | Cluster Prec / F1 @2k (%) | Full Hit @2k (%) | Cluster Rec @4k (%) | Token Savings @2k (%) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Full-File Grep | 33.6 | 36.0 / 34.4 | 30.0 | 33.6 | 66.1 |
-| Repo-Map (PageRank) | 45.7 | 11.0 / 16.5 | 18.0 | 62.6 | 66.2 |
-| Dense Snapshot | 46.5 | 36.6 / 38.4 | 26.0 | 54.9 | **68.3** |
-| VersionRAG (Flat) | 62.2 | **58.5 / 57.5** | 34.0 | 68.7 | 67.5 |
-| ChronoGraph (Flat Graph) | 65.6 | 41.2 / 48.3 | 38.0 | 75.8 | 66.9 |
-| ChronoGraph (+MS-MARCO) | 70.1 | 49.2 / 55.0 | 42.0 | **80.3** | 66.8 |
-| **ChronoGraphRAG (Ours)** | **71.5** | 48.2 / 55.1 | **48.0** | 78.6 | 66.8 |
+**Graph ablations** (as-of, paired; each value = full ChronoGraphRAG − ChronoGraphRAG without the component, so positive means the component helps):
+- Temporal co-change edges (D4): +13.8 pp coupling recall [+7.6, +20.8] (significant); ±0.0 pp localization (identical results on all 45 questions).
+- Dependency edges (D3): +1.3 pp coupling [−5.0, +6.5], +2.2 pp localization [−4.4, +11.1]; both n.s.
+- Hierarchical pruning: −13.3 pp localization [−26.7, 0.0], i.e. the system does better without it.
 
-- **Hot-Chunk Cache** (`20` queries × `3` turns): cold **`1,938.7 ms`** → warm **`40.56 ms`** (**`47.79×` speedup**), `49.86%` overall hit rate, **`859,368` tokens saved** out of `977,364` full-file equivalent tokens (**`87.93%` token savings**).
+**Leakage.** Moving from leaky to as-of changes ChronoGraphRAG localization by −6.7 pp [−17.8, +2.2]. Only Repo-Map is significantly hurt (−11.1 pp). VersionRAG already led under the leaky protocol (44.4% vs 40.0%).
 
-### 4. External Benchmark: `SWE-bench Lite` Localization (`N=30` across `requests`, `flask`, `seaborn`, `pylint`, `pytest`)
-| System | File Rec @2k (%) | Sym Rec @2k (%) | MRR @2k | File Rec @4k (%) | Sym Rec @4k (%) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Full-File Grep | 20.0 | 20.0 | 0.200 | 20.0 | 20.0 |
-| Grep + Window | 33.3 | 16.7 | 0.123 | 53.3 | 30.0 |
-| Repo-Map (PageRank) | 66.7 | 26.7 | 0.017 | 73.3 | 30.0 |
-| Dense Snapshot (HEAD) | 66.7 | 46.7 | 0.331 | 70.0 | 56.7 |
-| BM25-Only | 43.3 | 40.0 | **0.339** | 53.3 | 50.0 |
-| VersionRAG (Flat) | 63.3 | 43.3 | 0.297 | 70.0 | 56.7 |
-| ChronoGraph (Flat Graph) | 70.0 | **50.0** | 0.280 | 80.0 | 56.7 |
-| ChronoGraph (+MS-MARCO) | 56.7 | 36.7 | 0.204 | 80.0 | 53.3 |
-| **ChronoGraphRAG (Ours)** | **73.3** | 46.7 | 0.308 | **83.3** | **63.3** |
+**End-to-end local LLMs** (n=40 per answerer, judge `qwen3:14b` for all, temperature 0, seed 42). Deterministic / judged accuracy with ChronoGraphRAG vs VersionRAG context:
 
-*(Diversity-aware Two-Stage Hierarchical Localization + 4D Graph leads SWE-bench Lite File Recall @2k and both File & Symbol Recall @4k, outperforming the English web-search cross-encoder `ms-marco-MiniLM-L-12-v2` across every metric.)*
+| Answerer | ChronoGraphRAG det / judge | VersionRAG det / judge | Paired det [CI] | Paired judge [CI] | Refusals (of 160) |
+|---|---|---|---|---|---|
+| `qwen3:4b` | 87.5 / 55.0 | 75.0 / 35.0 | +12.5 [+2.5, +25.0] | +20.0 [+7.5, +37.5] | 0 |
+| `gemma3:4b` | 75.0 / 55.0 | 62.5 / 40.0 | +12.5 [0.0, +27.5] | +15.0 [+2.5, +27.5] | 12 |
+| `qwen2.5-coder:3b` | 45.0 / 35.0 | 45.0 / 30.0 | ±0.0 [−12.5, +12.5] | +5.0 [−2.5, +15.0] | 117 |
+| `gemma4:e4b` | 77.5 / 62.5 | 62.5 / 47.5 | +15.0 [+5.0, +27.5] | +15.0 [+5.0, +27.5] | 86 |
 
-### 5. End-to-End Local 4 GB GPU LLM Evaluation (`N=16` @ 2,000 Tokens)
-| Local SLM (Ollama) | System | Deterministic Answer (%) [95% CI] | LLM-Judge (%) [95% CI] | Avg Tokens Sent |
-| --- | --- | ---: | ---: | ---: |
-| **gemma4:e4b** | Full-File Grep / Dense | 0.0 / 0.0 | 0.0 / 0.0 | 1,964 / 1,883 |
-| **gemma4:e4b** | **ChronoGraphRAG (Ours)** | **62.5 [37.5, 87.5]** | **62.5 [37.5, 87.5]** | 1,979 |
-| **gemma3:4b** | Full-File Grep / Dense | 18.8 / 12.5 | 31.3 / 18.8 | 1,964 / 1,883 |
-| **gemma3:4b** | **ChronoGraphRAG (Ours)** | **56.3 [31.3, 81.3]** | **62.5 [37.5, 87.5]** | 1,979 |
-| **qwen3:4b** | Full-File Grep / Dense | 0.0 / 6.3 | 0.0 / 18.8 | 1,964 / 1,883 |
-| **qwen3:4b** | **ChronoGraphRAG (Ours)** | **75.0 [50.0, 93.8]** | **50.0 [25.0, 75.0]** | 1,979 |
-| **qwen2.5-coder:3b** | Full-File Grep / Dense | 0.0 / 0.0 | 0.0 / 0.0 | 1,964 / 1,883 |
-| **qwen2.5-coder:3b** | **ChronoGraphRAG (Ours)** | **43.8 [18.8, 62.7]** | **31.3 [12.5, 56.3]** | 1,979 |
+The paired tests favour ChronoGraphRAG for 3 of 4 answerers, but the marginal 95% CIs of the two systems overlap for every answerer. Naive baselines (Full-File Grep, Dense Snapshot) reach at most 27.5% deterministic / 2.5% judged.
+
+**Hot-Chunk Cache** (20 HistoryQA queries × 3 turns, hardware-specific): 163.3 ms cold → 3.04 ms warm, 53.7× speedup, 88.4% cumulative token savings vs full-file reads. The warm turns repeat the same queries.
+
+**Index** (5 pinned repos, 955 commits): 15,742 chunk occurrences → 9,600 unique embedded chunks (39.0% dedup); graph 3,256 nodes / 27,061 edges. Without AST chunking: 33,757 unique chunks (3.5×).
+
+<!-- END GENERATED RESULTS -->
+
+The numbers originally reported for this project, and why they changed, are in the report appendix and in [`PHASE2_REPORT.md`](PHASE2_REPORT.md) (claim-by-claim HOLDS / WEAKER / NO LONGER HOLDS).
 
 ---
 
-## One-Command Full Reproduction (After Cloning)
+## Corrections & Reproducibility
+
+The project was audited and re-run on branch `fix/authenticity`. Every step, with its command, runtime and outcome, is in [`AUDIT_LOG.md`](AUDIT_LOG.md). The changes that affect results:
+
+- **Dependency pin.** `transformers>=5` breaks the remote code of `jina-embeddings-v2-base-code`. `requirements.txt` pins `transformers<5` and a matching `sentence-transformers<6`; [`requirements.lock`](requirements.lock) is the exact environment of the reported runs.
+- **Pinned repositories.** The indexer clones each benchmark repository at a fixed commit (`UPSTREAM_PINS` in `src/config.py`) instead of the moving branch tip. The pins are recorded in every result's `environment` block.
+- **Base-snapshot bug.** A `git ls-tree` pathspec matched no files, so each repository's base snapshot was empty: untouched code was missing, and first edits looked like new functions, which created spurious co-change groups. Fixed and re-indexed. `tests/test_index_coverage.py` checks the indexed file count at HEAD against `git ls-tree`. Old vs new index statistics are in the report (Table "Index and 4-axis graph statistics").
+- **Benchmark leak.** Localization and coupling searched HEAD, which already contains the fixing commit. All systems now answer **as-of** the snapshot before that commit (`src/retriever/asof.py`; every response is audited for future content). Primary results use the answerable subset; leaky results on identical questions are reported alongside.
+- **Smoke-test contamination.** The smoke test wrote into `data/index`. It now uses `data/smoke_index`, and the cache benchmark runs on a temporary index copy with an md5 check.
+- **LLM judge.** The judge parser treated the string `"false"` as true and took the first match. It now strips `<think>` blocks, accepts only booleans, and takes the last verdict. The original evaluation was **self-judged for 3 of 4 answerers** (n=16). Every answerer is now judged by `qwen3:14b` on n=40.
+- **Integrity.** Each evaluation writes per-question raw files, and `tests/test_raw_results.py --verify` recomputes every summary from them. `PYTHONHASHSEED=0` is required because call-edge extraction iterates over sets. Report numbers come from `src/eval/export_paper_numbers.py`, and `tests/test_report_numbers.py` fails if a number is typed into the report prose.
+- **Not reproduced:** the original "RTX 3050 4 GB" and "CPU-friendly" claims (all reruns used the GPU listed above), and the original timings (hardware not recorded).
+
+### Exact reproduction commands
+
+Linux, Python 3.12, NVIDIA GPU. The LLM judge needs about 10 GB of VRAM. Times are from our run.
+
 ```bash
-# Full end-to-end indexing (clones 5 Python repos, 955 commits), benchmarks, ablations & figures:
+python3 -m venv .venv && source .venv/bin/activate
+```
+```bash
+pip install -r requirements.lock
+```
+```bash
+export PYTHONHASHSEED=0
+```
+
+Index the 5 pinned repos (AST and No-AST), build the benchmarks, then run HistoryQA, SHA-free, localization and coupling in the leaky/all, leaky/answerable and as-of/answerable settings, and the hot cache. About 41 min.
+```bash
 python run_all.py
+```
 
-# Individual test & benchmark suites:
-python -m tests.test_dual_state_and_cache
-python -m tests.smoke_test
+SWE-bench Lite, 30 instances, each indexed at its base commit. About 10 min.
+```bash
 python -m src.eval.run_swebench_lite
-python -m src.eval.generate_figures_and_tables
+```
 
-# Optional local GPU SLM evaluations (requires Ollama with 4 GB+ VRAM):
-python -m src.eval.run_llm_eval --provider ollama --model gemma4:e4b --judge-model gemma4:e4b --per-type 4 --budget 2000 --out-stem llm_eval_gemma4_e4b
+End-to-end LLM evaluation through Ollama, with an independent judge. About 33 min for all four.
+```bash
+ollama pull qwen3:4b && ollama pull gemma3:4b && ollama pull qwen2.5-coder:3b && ollama pull gemma4:e4b && ollama pull qwen3:14b
+```
+```bash
+for pair in qwen3:4b=qwen3_4b gemma3:4b=gemma3_4b qwen2.5-coder:3b=qwen25coder3b gemma4:e4b=gemma4_e4b; do python -m src.eval.run_llm_eval --provider ollama --model "${pair%%=*}" --judge-model qwen3:14b --per-type 10 --budget 2000 --temperature 0 --seed 42 --systems full_file_grep dense_snapshot versionrag_flat chronographrag --out-stem "llm_eval_${pair#*=}"; done
+```
+
+Paired statistics, then check every summary against its raw file.
+```bash
+python -m src.eval.analyze_phase2
+```
+```bash
+python -m tests.test_raw_results --verify results/experiment_summary*.json results/chronograph_summary*.json results/nosha_summary.json results/swebench_lite_summary.json results/llm_eval_{qwen3_4b,gemma3_4b,qwen25coder3b,gemma4_e4b}_summary.json
+```
+
+Tables, figures, report numbers, README block and the PDF (`report/main.pdf`).
+```bash
+python -m src.eval.generate_figures_and_tables
+```
+```bash
+make report PYTHON=python && python -m src.eval.export_readme_results
+```
+
+Unit tests (10 modules).
+```bash
+make test PYTHON=python
 ```

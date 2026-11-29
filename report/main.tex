@@ -1,0 +1,245 @@
+%%
+%% ChronoGraphRAG final report: filled-in copy of the course template GenAI_IIITDM2026.tex
+%% (the template file itself is unedited; see report/TEMPLATE_NOTES.md).
+%% Every result number is a macro from numbers.tex (src/eval/export_paper_numbers.py) or a cell of a
+%% table in tables_compact/ (src/eval/generate_figures_and_tables.py --paper); tests/test_report_numbers.py
+%% enforces this.
+%%
+\documentclass[sigconf]{acmart}
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% Rights management: this is a course report, not an ACM publication, so the template's sample
+%% conference, copyright and ACM-reference fields (all commented out in the template) are not filled;
+%% the ACM permission block, reference box and running headers (which would print acmart's sample
+%% conference) are switched off instead.
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\settopmatter{printfolios=true}
+
+\usepackage{xspace}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\input{numbers}
+
+\newcommand{\sys}{ChronoGraphRAG\xspace}
+\newcommand{\vrag}{VersionRAG (Flat)\xspace}
+\newcommand{\pp}{\,pp\xspace}
+
+\begin{document}
+% Allow a third line-breaking pass with extra inter-word stretch instead of overfull lines
+% (long code identifiers in narrow columns); this does not change fonts, margins or vertical space.
+\emergencystretch=1.5em
+
+\title[ChronoGraphRAG]{ChronoGraphRAG: History- and Co-Change-Aware Code Retrieval for Token-Budgeted Coding Agents, with a Leakage-Free Re-Evaluation}
+
+\author{N. Pranav}
+\affiliation{%
+  \department{Roll No.~123cs0004}
+  \institution{IIITDM Kurnool}
+  \city{Kurnool}
+  \country{India}}
+\email{123cs0004@iiitk.ac.in}
+
+\author{M. Vighnesh Prasad}
+\affiliation{%
+  \department{Roll No.~123cs0052}
+  \institution{IIITDM Kurnool}
+  \city{Kurnool}
+  \country{India}}
+\email{123cs0052@iiitk.ac.in}
+
+\author{G. V. Sai Sri Vardhan}
+\affiliation{%
+  \department{Roll No.~123cs0058}
+  \institution{IIITDM Kurnool}
+  \city{Kurnool}
+  \country{India}}
+\email{123cs0058@iiitk.ac.in}
+
+\renewcommand{\shortauthors}{N. Pranav, M. Vighnesh Prasad, and G. V. Sai Sri Vardhan}
+
+\begin{abstract}
+Coding agents spend much of their prompt budget reading whole files, and snapshot retrievers ignore two signals that version control records: how code evolved and which functions change together. We present \sys, a retrieval engine for Python repositories that indexes every committed version of every function as deduplicated syntax-tree chunks, links them in a graph with hierarchy, dependency and temporal (evolution and co-change) edges, and packs results into a fixed token budget behind Model Context Protocol tools. While re-running the project we found and fixed an indexing bug and a benchmark leak that let systems search code already containing the fix they were asked to find, so all commit-derived results are reported in a leakage-free \emph{as-of} setting. At a \BudgetMain-token budget \sys reaches \HQAExactChrono\% exact-version accuracy on history questions ($n=\NHQA$; \vrag \HQAExactVrag\%) and \NoSHAExactChrono\% without commit hashes ($n=\NNoSHA$). On multi-function coupling it retrieves \CplRecAsofChrono\% of co-modified functions against \CplRecAsofVrag\% (paired difference \CplPairedDelta percentage points, 95\% confidence interval (CI) \CplPairedCI, $n=\NCplAns$), a gain an ablation ties to the co-change edges. On bug localization \vrag is significantly better (\LocRecAsofVrag\% vs.\ \LocRecAsofChrono\%, paired \LocPairedDelta points, CI \LocPairedCI, $n=\NLocAns$); on SWE-bench Lite \sys ties its Flat Graph variant. With four small local language models and an independent \JudgeModel judge ($n=\NLLM$ each), \sys leads \vrag in paired tests for \LLMNSigPaired of \LLMNAnswerers models, but the marginal confidence intervals overlap for all of them.
+\end{abstract}
+
+\keywords{Retrieval-augmented generation, code retrieval, coding agents, software evolution, co-change coupling, code graphs, evaluation leakage}
+
+\maketitle
+\pagestyle{plain}
+\thispagestyle{plain}
+
+%% ===================================================================== 1
+\section{Introduction}
+
+\textbf{Task and motivation.} A large language model (LLM) coding agent must decide which code to read before it can answer a question or edit a file. Reading whole files is simple but costly, and long prompts are used unevenly by the model~\cite{liu2024lost}. Two kinds of request are hard for any retriever that sees only the current snapshot. History questions (\emph{what did this function look like at commit X, when was this parameter added, why was it changed?}) have answers that are no longer in the code. Coupled changes need functions that are neither called by the edited one nor textually similar, but that the history shows are edited together~\cite{gall1998coupling,zimmermann2005mining}. Our task is to return, within a fixed token budget, the code an agent needs for current-code, history and coupled-change requests, and to measure honestly how much this helps.
+
+\textbf{Existing strategies.} Agents read files or grep results, compress prompts~\cite{jiang2023llmlingua}, retrieve chunks lexically, densely or with both~\cite{robertson2009bm25,karpukhin2020dpr}, summarize the repository as a ranked map~\cite{aider2023repomap}, or traverse static code graphs~\cite{ouyang2025repograph,chen2025locagent}. All of them index a single snapshot.
+
+\textbf{Approach.} \sys indexes the whole commit window (commits are identified by their SHA hashes), deduplicates identical abstract-syntax-tree (AST) chunks across commits, links them in a graph with four edge dimensions including evolution and co-change, routes each query to a current, historical or diff strategy, keeps uncommitted edits apart from committed history, and serves agents through six Model Context Protocol (MCP) tools~\cite{mcp2024spec}.
+
+\textbf{Models, data and results.} We use the \texttt{jina-embeddings-v2-}\allowbreak\texttt{base-code} embedder~\cite{gunther2023jina}, BM25, an optional MS-MARCO cross-encoder~\cite{bajaj2016msmarco,nogueira2019rerank}, four local LLMs and a \JudgeModel judge, on benchmarks mined from \NRepos pinned Python repositories plus \NSWE SWE-bench Lite issues~\cite{jimenez2024swebench}. History-aware retrieval and co-change edges help; on bug localization a flat retriever is better once leakage is removed. Section~\ref{sec:corrections} lists the corrections that changed the project's originally reported conclusions.
+
+%% ===================================================================== 2
+\section{Related Works}
+
+\textbf{Long context and compression.} Models miss relevant text in the middle of long prompts~\cite{liu2024lost}; LLMLingua~\cite{jiang2023llmlingua}, LongLLMLingua~\cite{jiang2024longllmlingua} and LLMLingua-2~\cite{pan2024llmlingua2} drop low-information tokens. They compress text already chosen; we choose less text and keep code intact.
+
+\textbf{Token-efficient and graph retrieval-augmented generation (RAG).} RAG~\cite{lewis2020rag} grounds generation in retrieved passages. TeaRAG~\cite{zhang2026tearag}, TERAG~\cite{xiao2025terag}, A-RAG~\cite{du2026arag}, GraphRAG~\cite{edge2024graphrag} and Graph-R1~\cite{luo2026graphr1} reduce tokens or retrieve over entity graphs in natural-language corpora. Our graph comes from the parser and \texttt{git}, with no LLM in the loop.
+
+\textbf{Lexical, dense and hybrid retrieval.} BM25~\cite{robertson2009bm25}, dense retrievers~\cite{karpukhin2020dpr,reimers2019sbert} served by FAISS~\cite{johnson2021faiss}, reciprocal rank fusion (RRF)~\cite{cormack2009rrf} and cross-encoder re-ranking~\cite{nogueira2019rerank} are the building blocks of both \sys and our \vrag baseline.
+
+\textbf{Code representations.} CodeBERT~\cite{feng2020codebert}, GraphCodeBERT~\cite{guo2021graphcodebert}, UniXcoder~\cite{guo2022unixcoder} and Jina Embeddings~2~\cite{gunther2023jina} embed code; CodeSearchNet~\cite{husain2019codesearchnet} defined code search; cAST~\cite{zhang2025cast} chunks code along AST boundaries, as we do with Tree-sitter~\cite{treesitter}, adding deduplication across commits.
+
+\textbf{Repository-level context.} RepoCoder~\cite{zhang2023repocoder}, repository-level prompt generation~\cite{shrivastava2023rlpg}, CrossCodeEval~\cite{ding2023crosscodeeval}, RepoBench~\cite{liu2024repobench} and Aider's PageRank-ranked map~\cite{aider2023repomap,brin1998pagerank} select cross-file context from one snapshot.
+
+\textbf{Code graphs, agents and localization.} RepoGraph~\cite{ouyang2025repograph}, LocAgent~\cite{chen2025locagent}, CodexGraph~\cite{liu2025codexgraph} and RANGER~\cite{shah2025ranger} retrieve over static code graphs; SWE-agent~\cite{yang2024sweagent}, AutoCodeRover~\cite{zhang2024autocoderover} and OpenHands~\cite{wang2025openhands} navigate repositories with tools; Agentless~\cite{xia2024agentless} localizes without an agent loop; SWE-bench~\cite{jimenez2024swebench} evaluates them. None models code history.
+
+\textbf{Mining software history.} Logical coupling~\cite{gall1998coupling} and association rules over version histories~\cite{zimmermann2005mining} showed that past co-changes predict future ones. Our co-change edges apply this idea to retrieval, and our ablation measures it.
+
+%% ===================================================================== 3
+\section{Methodologies}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=7mm, inner sep=3pt, fill=#1},
+  box/.default=white,
+  arr/.style={-{Latex[length=2mm]}, semithick}]
+\node[box=gray!12] (git) {Git repos\\(pinned SHAs)};
+\node[box=orange!15, right=6mm of git] (idx) {AST chunker +\\SHA-256 dedup};
+\node[box=blue!10, right=6mm of idx] (store) {SQLite store\\chunks, lineage};
+\node[box=blue!10, below=5mm of store] (vec) {FAISS dense +\\BM25 index};
+\node[box=gray!12, below=5mm of idx] (graph) {D1--D4 graph\\+ PageRank};
+\node[box=gray!12, below=5mm of git] (wt) {Working tree\\(dirty \texttt{.py})};
+\node[box=orange!15, below=11mm of graph] (route) {Rule-based router\\CURRENT / HISTORICAL / DIFF};
+\node[box=orange!15, left=5mm of route] (cur) {Hybrid RRF $\rightarrow$\\file stage $\rightarrow$\\graph expansion};
+\node[box=orange!15, right=5mm of route] (hist) {Lineage +\\temporal (D4)\\expansion};
+\node[box=blue!10, below=6mm of route] (pack) {Token-budget packer\\+ Hot-Chunk Cache};
+\node[box=gray!12, below=5mm of pack] (mcp) {Six MCP tools $\rightarrow$ coding agent};
+\draw[arr] (git) -- (idx); \draw[arr] (idx) -- (store); \draw[arr] (store) -- (vec);
+\draw[arr] (store.south west) -- (graph.north east);
+\draw[arr] (vec) -- (hist); \draw[arr] (vec) -- (route);
+\draw[arr] (graph) -- (route);
+\draw[arr] (wt) -- (cur);
+\draw[arr] (route) -- (cur); \draw[arr] (route) -- (hist);
+\draw[arr] (cur) |- (pack); \draw[arr] (hist) |- (pack);
+\draw[arr] (pack) -- (mcp);
+\end{tikzpicture}}
+\caption{\sys pipeline. Offline (top): commits are parsed into deduplicated AST chunks, embedded and linked in the D1--D4 graph. Online (bottom): the router picks a strategy, candidates are expanded through the graph or the version lineage, and the packer fills the token budget.}
+\Description{Block diagram: git repositories feed an AST chunker with hash deduplication, a SQLite store, a dense and BM25 index, and a four-dimensional graph. Queries go through a rule-based router to a current-code path or a history path, then to a token-budget packer with a cache, exposed as six MCP tools.}
+\label{fig:arch}
+\end{figure}
+
+Figure~\ref{fig:arch} shows the pipeline; this section describes the code in the repository.
+
+\textbf{Indexing.} For each repository the indexer walks the last \CommitLimit first-parent commits that touch Python files, parses changed files with Tree-sitter into function, class, method and module chunks, hashes each chunk with SHA-256 and embeds only unseen hashes. A \emph{lineage} table records every version of every symbol with its introducing commit and message. The base commit is indexed as a full snapshot; tests are excluded. Tokens are counted with \texttt{cl100k\_base}.
+
+\textbf{Graph.} D1/D2 edges are CONTAINS (repository, package, module, class, method); D3 edges are CALLS, IMPORTS and INHERITS, resolved from the ASTs; D4 edges are EVOLVES\_TO (consecutive versions), RENAMED\_FROM and CO\_CHANGED\_WITH (symbols modified in the same commit; large refactors are skipped). PageRank over these edges scores importance.
+
+\textbf{Retrieval.} A rule-based router (no LLM) sends a query to CURRENT, HISTORICAL or DIFF and extracts commit hashes and symbol hints. On the current-code path, dense and BM25 rankings are fused by RRF; large class chunks that have method chunks are pruned (\emph{hierarchical pruning}); a \emph{two-stage hierarchy} ranks files by their best chunks, path overlap, PageRank and IMPORTS propagation and boosts chunks in the top files; the top seeds are expanded one hop over CONTAINS, CALLS, INHERITS and CO\_CHANGED\_WITH. The +MS-MARCO variant re-ranks with the cross-encoder; the Flat Graph variant omits the two-stage hierarchy. On the history path the candidates' lineage is expanded, the version at the referenced commit (or the relevant prior version) is selected, and EVOLVES\_TO diffs are attached. Results are packed greedily into the budget with commit, date and message headers.
+
+\textbf{Dual state, cache and tools.} Uncommitted Python files are chunked into separate tables and never enter committed history; stale HEAD chunks of edited files are suppressed. A two-tier Hot-Chunk Cache keeps least-recently-used maps of responses, chunks and file blobs in memory and per-chunk access counts in SQLite. Six MCP tools are served over JSON-RPC: \texttt{repo\_outline}, \texttt{search}, \texttt{graph\_neighborhood}, \texttt{impact\_analysis}, \texttt{symbol\_history} and \texttt{session\_stats}.
+
+\textbf{As-of view.} \texttt{search(as\_of=C)} answers from the snapshot just before commit $C$: only versions introduced before $C$ and alive at $C$ are visible, lineage is cut at $C$, dense and BM25 ranking (including BM25 statistics) run over that snapshot, and PageRank, skeletons and graph edges are recomputed from it. Every response is audited, and the run fails if anything returned postdates $C$.
+
+%% ===================================================================== 4
+\section{Experiments}
+\label{sec:exp}
+
+\textbf{Datasets.} Benchmarks are generated by scripts from the index (seed \Seed) over \NRepos Python projects (click, flask, httpx, requests, rich) cloned at pinned commits, \IdxCommitsNew commits in total. \emph{HistoryQA} ($n=\NHQA$) has four question types: version at a commit, commit that added a parameter, diff between versions, and why a function changed. \emph{SHA-free} ($n=\NNoSHA$) removes all commit hashes from HistoryQA questions. \emph{Bug localization} uses a bug-fix commit message as the query and the modified functions as ground truth. \emph{Coupling} gives a commit message and one modified function, and asks for all functions the commit modified. \emph{SWE-bench Lite} uses \NSWE issues from requests, flask, seaborn, pylint and pytest, each indexed at its base commit.
+
+\textbf{Leaky vs.\ as-of.} The original localization and coupling evaluation searched HEAD, which already contains the fixing commit (\emph{leaky}). In the \emph{as-of} protocol every system sees only the snapshot before that commit. Of the \NLocAll localization and \NCplAll coupling questions, \NLocDropped and \NCplDropped have no ground-truth symbol in that snapshot, so primary results use the \emph{answerable subset} ($n=\NLocAns$ localization, $n=\NCplAns$ coupling questions), with leaky results on the same questions. HistoryQA, SHA-free, SWE-bench Lite and LLM-study questions do not depend on a future commit.
+
+\textbf{Systems.} Snapshot baselines: Full-File Grep, Grep with a sliding window, Dense Snapshot, BM25-Only and a PageRank Repo-Map. \vrag is our hybrid retriever with router and lineage but no graph. Ablations remove the router, lineage, hybrid search or AST chunking from \vrag, and dependency edges, temporal edges or hierarchical pruning from \sys.
+
+\textbf{Models and metrics.} Answerers \texttt{qwen3:4b}, \texttt{gemma3:4b}, \texttt{qwen2.5-coder:3b} and \texttt{gemma4:e4b} run through Ollama, each judged by \JudgeModel, never by itself. HistoryQA scores \emph{exact-version} accuracy (the right symbol at the right commit is in the context) and \emph{answer} correctness (the packed context contains the ground-truth code, hash and parameter, diff lines or message). Localization scores the symbol hit rate (a ground-truth function is retrieved) and mean reciprocal rank (MRR); coupling scores cluster recall (share of co-modified functions retrieved) and full-cluster hit (all retrieved). The LLM study scores deterministic answer checks and the judge's verdict. Intervals are 95\% bootstrap confidence intervals (CIs, \NBootstrap resamples); comparisons between systems are paired by question and reported in percentage points (pp).
+
+\textbf{Hyperparameters and system.} Budgets range from \BudgetMin to \BudgetMax tokens (\BudgetMain main). The LLM study uses \NLLMPerType questions per HistoryQA type ($n=\NLLM$), temperature \LLMTemp and seed \LLMSeed; answerers may reply \texttt{INSUFFICIENT\_CONTEXT}. One workstation was used: NVIDIA \GPUName (\GPUVRAM GiB), \CPUName, \RAMGiB GiB RAM, PyTorch \VerTorch, transformers \VerTransformers, and \texttt{PYTHONHASHSEED=0}.
+
+%% ===================================================================== 5
+\section{Result Analysis}
+\label{sec:results}
+
+\input{tables_compact/c_historyqa}
+
+\textbf{History questions (Table~\ref{tab:c_historyqa}).} Snapshot baselines reach at most \HQAExactSnapMax\% exact-version accuracy. \sys reaches \HQAExactChrono\% (CI \HQAExactChronoCI) against \HQAExactVrag\% for \vrag, and \NoSHAExactChrono\% vs.\ \NoSHAExactVrag\% without hashes. The ablations locate the gain: without the router \vrag falls to \HQAExactNoRouter\%, without lineage to \HQAExactNoLineage\%, without AST chunking to \HQAExactNoAST\%. Answer correctness of \sys rises from \HQAAnsChronoMinBudget\% at \BudgetMin tokens to \HQAAnsChronoMaxBudget\% at \BudgetMax.
+
+\input{tables_compact/c_loc_cpl}
+
+\textbf{Bug localization (Table~\ref{tab:c_loc_cpl}, Figure~\ref{fig:abl}).} As-of, \vrag finds \LocRecAsofVrag\% of bugs and \sys \LocRecAsofChrono\%: a paired difference of \LocPairedDelta\pp (CI \LocPairedCI; \vrag wins \LocPairedVragWins questions, \sys \LocPairedChronoWins, \LocPairedTies ties), with MRR \LocMRRAsofVrag vs.\ \LocMRRAsofChrono. The graph does not help here. Without hierarchical pruning \sys scores \emph{higher} (\LocRecAsofNoHier\%; paired \LocAblNoHierDelta\pp for the full system, CI \LocAblNoHierCI), as does the Flat Graph variant (\LocRecAsofFlat\%). Removing temporal edges changes no result on any of the \LocAblNoTemporalTies questions. The router and lineage are inert too: \vrag without either still scores \LocRecAsofNoRouter\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures_compact/graph_ablations_compact.png}
+\caption{Graph ablations of \sys and \vrag, as-of setting, \BudgetMain tokens (localization $n=\NLocAns$, coupling $n=\NCplAns$), 95\% bootstrap CIs.}
+\Description{Grouped bar chart. VersionRAG (Flat) has the highest localization recall; ChronoGraphRAG and its variants have higher coupling recall, except the variant without temporal edges, which drops to about VersionRAG's level.}
+\label{fig:abl}
+\end{figure}
+
+\textbf{Coupling.} Here the graph helps: \sys retrieves \CplRecAsofChrono\% of co-modified functions against \CplRecAsofVrag\% for \vrag (paired \CplPairedDelta\pp, CI \CplPairedCI); full-cluster hit is \CplHitAsofChrono\% vs.\ \CplHitAsofVrag\% (\CplHitPairedDelta\pp, CI \CplHitPairedCI, touching zero). The co-change edges carry the gain: without temporal edges cluster recall falls to \CplRecAsofNoTemporal\% (paired \CplAblNoTemporalDelta\pp, CI \CplAblNoTemporalCI), and similarly in the leaky setting (\CplLeakAblNoTemporalDelta\pp). Dependency edges (\CplAblNoDepsDelta\pp, CI \CplAblNoDepsCI), pruning (\CplAblNoHierDelta\pp) and the MS-MARCO re-ranker (\CplAblMSMDelta\pp) are within noise, and every system saves \CplSavingsAsofMin--\CplSavingsAsofMax\% of tokens against reading the full files, so savings do not separate them.
+
+\textbf{Effect of leakage.} On identical questions, moving from leaky to as-of changes \sys's localization by \LeakLocChronoDelta\pp (CI \LeakLocChronoCI) and its coupling by \LeakCplChronoDelta\pp, neither significant; only the Repo-Map baseline, whose PageRank came from HEAD, is significantly hurt (\LeakLocRepoMapDelta\pp). \vrag already led \sys on localization under the leaky protocol (\LocRecLeakVrag\% vs.\ \LocRecLeakChrono\%), so the originally reported localization lead owed at least as much to the indexing bug as to the leak.
+
+\input{tables_compact/c_swebench}
+
+\textbf{SWE-bench Lite (Table~\ref{tab:c_swebench}).} At \BudgetMain tokens \sys and the Flat Graph variant tie on file recall (\SWEFileChrono\%). At \BudgetHigh tokens the +MS-MARCO variant leads on file recall (\SWEFileMSMFourK\% vs.\ \SWEFileChronoFourK\%) and symbol recall (\SWESymMSMFourK\% vs.\ \SWESymChronoFourK\%). One issue is \SWEInstancePP\pp, so none of these differences is reliable.
+
+\input{tables_compact/c_llm_eval}
+
+\textbf{End-to-end answers (Table~\ref{tab:c_llm_eval}).} With \sys context the answerers reach \LLMDetChronoMin--\LLMDetChronoMax\% deterministic and \LLMJudgeChronoMin--\LLMJudgeChronoMax\% judged accuracy; naive baselines reach at most \LLMDetNaiveMax\% and \LLMJudgeNaiveMax\%. Against \vrag the marginal 95\% CIs overlap for every answerer, while a paired bootstrap over the same \NLLM questions finds \sys ahead for \texttt{qwen3:4b} (deterministic \LLMPairedDetQwenFour\pp, CI \LLMPairedDetQwenFourCI; judged \LLMPairedJudgeQwenFour\pp), \texttt{gemma4:e4b} (\LLMPairedDetGemmaFour\pp on both scores) and \texttt{gemma3:4b} (judged only, \LLMPairedJudgeGemmaThree\pp), and no difference for \texttt{qwen2.5-coder:3b}. The judge is strictly harsher than the deterministic scorer: per answerer it rejects \LLMDetPassJudgeFailMin--\LLMDetPassJudgeFailMax answers the scorer accepts and accepts \LLMDetFailJudgePassMax it rejects. \texttt{qwen2.5-coder:3b} and \texttt{gemma4:e4b} reply \texttt{INSUFFICIENT\_CONTEXT} \LLMRefusalsQwenCoder and \LLMRefusalsGemmaFour times out of \NLLMRows even with \sys context. Without an oracle-context run we cannot separate answerer errors from retrieval errors.
+
+\textbf{Hot-Chunk Cache.} Over \NHotQueries HistoryQA queries asked three times each, warm turns take \HotWarmMs\,ms against \HotColdMs\,ms cold on our \GPUName workstation (\HotSpeedup$\times$), with \HotSavings\% cumulative token savings against full-file reads; warm turns repeat the same queries, so this measures a repeated tool call.
+
+\subsection{Reproducibility and Corrections}
+\label{sec:corrections}
+
+\begin{itemize}
+\item \textbf{Dependency pin.} \texttt{transformers>=5} breaks the embedder's remote code; we pin \texttt{transformers<5} and ship a \texttt{requirements.lock}.
+\item \textbf{Pinned repositories.} Repositories were cloned at their moving branch tip; the indexer now checks out a fixed commit, recorded in every result file.
+\item \textbf{Base-snapshot bug.} A \texttt{git ls-tree} pathspec matched nothing, so each base snapshot was empty: unchanged code was missing and first edits looked like new functions, creating spurious co-change groups. After the fix the index has \IdxUniqueNew unique chunks and \IdxEdgesNew graph edges (before: \IdxUniqueOld and \IdxEdgesOld); a test checks the indexed file count at HEAD against \texttt{git ls-tree}.
+\item \textbf{Benchmark leak.} Localization and coupling searched HEAD; all commit-derived results are now as-of.
+\item \textbf{Smoke-test contamination.} The smoke test wrote into the main index; it and the cache benchmark now use separate copies, checksum-verified.
+\item \textbf{Judge.} The parser took the first match and read the string \texttt{"false"} as true; it now strips reasoning blocks and takes the last boolean verdict. The original LLM evaluation was self-judged for \OrigLLMSelfJudged of the four answerers ($n=\OrigLLMN$); every answerer is now judged by \JudgeModel ($n=\NLLM$).
+\item \textbf{Integrity.} \texttt{PYTHONHASHSEED} is fixed because call-edge extraction iterates over sets. Per-question raw files back every summary, a test recomputes each summary from them, and every number in this report is generated by a script.
+\end{itemize}
+Code, data-generation scripts and the audit log are at \url{https://github.com/vighnesh2005/GENAI-Project}. Full tables (all budgets, metrics and CIs) are in \texttt{results/RESULTS.md}, and the originally reported outputs are archived in \texttt{results/archive\_original/}.
+
+%% ===================================================================== 6
+\section{Conclusion and Future Works}
+
+We built a retrieval engine that gives coding agents the history and co-change structure of a repository within a token budget, and re-evaluated it after fixing an indexing bug and a benchmark leak. History-aware retrieval is where it helps most: \HQAExactChrono\% exact-version accuracy against at most \HQAExactSnapMax\% for snapshot retrievers and \HQAExactVrag\% for \vrag. Co-change edges add \CplAblNoTemporalDelta\pp cluster recall on coupled changes. The structural graph components do not help bug localization, where \vrag is better by \LocPairedDelta\pp\ as-of. With small local LLMs, paired tests favor \sys for \LLMNSigPaired of \LLMNAnswerers answerers, but the marginal intervals overlap for every answerer.
+
+\textbf{Limitations.} (i) Localization and coupling questions are drawn only from commits whose ground-truth symbols survive to HEAD, which uses future information even as-of. (ii) Documentation files ending in \texttt{.py} are indexed. (iii) Timings are hardware-specific; the hardware of the original runs was not recorded. (iv) Samples are small: one localization question is \LocQuestionPP\pp and one SWE-bench Lite issue \SWEInstancePP\pp. (v) SWE-bench Lite results of embedding-based systems moved by a few issues across hardware, while lexical systems reproduced exactly. (vi) Coupling has no router, lineage, hybrid or AST ablations. (vii) The judge is a single LLM without human calibration. (viii) Dual state is not evaluated. (ix) Only Python is supported.
+
+\textbf{Future work.} Benchmarks without the survival-to-HEAD filter, an oracle-context condition, human calibration of the judge, a localization path without the two-stage hierarchy, evaluation of dual state on real editing sessions, and more languages.
+
+%% ===================================================================== 7
+\section{Use of AI}
+\label{sec:ai}
+
+\textbf{Claude Code (Claude Opus 5.5, Anthropic)} performed the reproducibility audit and the fixes in Section~\ref{sec:corrections}, ran all experiments, wrote the scripts that generate the tables, figure and number macros, and drafted every section of this report, including the bibliography, which it checked against arXiv, Crossref and Semantic Scholar. The original project report states that \textbf{Antigravity} (Google DeepMind) was used for Python refactoring, plotting scaffolding and LaTeX formatting of the original code and paper. The local LLMs and the \JudgeModel judge are subjects of the evaluation, not authors. Every number here is generated from the repository's result files (\texttt{src/eval/export\_paper\_numbers.py}, \texttt{generate\_figures\_and\_tables.py}); a test fails if a number is typed into the prose.
+
+\section{Acknowledgment}
+
+We thank the maintainers of the open-source projects we build on: Tree-sitter, FAISS, Hugging Face, Sentence-Transformers, Ollama and SWE-bench.
+
+\section{Author Specific Contribution}
+
+\begin{itemize}
+    \item \textbf{N. Pranav}: benchmark curation (HistoryQA, Coupling, SWE-bench Lite harnesses), baseline retrieval implementations, precision/recall/F1 evaluation.
+    \item \textbf{M. Vighnesh Prasad}: incremental git/AST deduplication indexer, four-axis code graph, dual-state isolation, hot-chunk cache, MCP server.
+    \item \textbf{G. V. Sai Sri Vardhan}: local multi-LLM evaluation, statistical analysis, reproducibility audit and leakage-free re-evaluation (indexer and judge fixes, as-of protocol), manuscript and figures.
+\end{itemize}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
+\endinput

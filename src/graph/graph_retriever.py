@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sentence_transformers import CrossEncoder
 
-from src.config import EMBEDDING_MODEL, INDEX_DIR
+from src.config import EMBEDDING_MODEL, INDEX_DIR, load_cross_encoder
 from src.graph.dual_state import DualStateManager
 from src.graph.graph_builder import Graph4DBuilder
 from src.graph.hot_cache import HotChunkCache
@@ -120,14 +120,24 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                     self._file_imports[s_rp].append(d_rp)
                     self._file_imports[d_rp].append(s_rp)
 
+    def _asof_swaps(self, view) -> Dict[str, object]:
+        """As-of mode: PageRank, skeletons, file imports and class->method map come from the C^ graph view."""
+        g = view.graph()
+        swaps = super()._asof_swaps(view)
+        swaps.update(
+            {
+                "_pagerank": g["pagerank"],
+                "_skeletons": g["skeletons"],
+                "_module_pr": g["module_pr"],
+                "_file_imports": g["file_imports"],
+                "_class_has_methods": g["class_has_methods"],
+            }
+        )
+        return swaps
+
     def _get_reranker(self) -> CrossEncoder:
         if self._reranker is None:
-            try:
-                self._reranker = CrossEncoder(
-                    self.reranker_model_name, device="cpu", local_files_only=True
-                )
-            except Exception:
-                self._reranker = CrossEncoder(self.reranker_model_name, device="cpu")
+            self._reranker = load_cross_encoder(self.reranker_model_name)
         return self._reranker
 
     def _read_surrounding_context(
@@ -286,16 +296,19 @@ class ChronoGraphRetriever(VersionRAGRetriever):
             for rank, rec in enumerate(seed_records[:top_seeds]):
                 sid = str(rec["symbol_id"])
                 base_sc = float(rec["score"]) / (1.0 + 0.25 * rank)
-                rows = conn.execute(
-                    f"""
-                    SELECT dst_id, edge_type, weight FROM graph_edges
-                    WHERE src_id = ? AND edge_type IN ({edge_placeholders})
-                    UNION ALL
-                    SELECT src_id, edge_type, weight FROM graph_edges
-                    WHERE dst_id = ? AND edge_type IN ({edge_placeholders})
-                    """,
-                    (sid, *allowed_edges, sid, *allowed_edges),
-                ).fetchall()
+                if self._asof is not None:
+                    rows = self._asof.neighbor_edges(sid, allowed_edges)
+                else:
+                    rows = conn.execute(
+                        f"""
+                        SELECT dst_id, edge_type, weight FROM graph_edges
+                        WHERE src_id = ? AND edge_type IN ({edge_placeholders})
+                        UNION ALL
+                        SELECT src_id, edge_type, weight FROM graph_edges
+                        WHERE dst_id = ? AND edge_type IN ({edge_placeholders})
+                        """,
+                        (sid, *allowed_edges, sid, *allowed_edges),
+                    ).fetchall()
                 for nid, etype, weight in rows:
                     if nid.startswith(("repo::", "pkg::", "mod::", "ver::")) or nid in seen_sids:
                         continue
@@ -323,18 +336,21 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                 repo_sql = " AND o.repo = ?"
                 params.append(repo_filter)
 
-            rows = conn.execute(
-                f"""
-                SELECT c.content_hash, c.chunk_type, c.symbol_name, c.text, c.token_count,
-                       o.repo, o.path, o.symbol_id, o.commit_sha, o.start_line, o.end_line, o.is_head,
-                       COALESCE(cm.message, ''), COALESCE(cm.author, ''), COALESCE(cm.authored_date, '')
-                FROM chunk_occurrences o
-                JOIN chunks c ON o.content_hash = c.content_hash
-                LEFT JOIN commits cm ON o.repo = cm.repo AND o.commit_sha = cm.commit_sha
-                WHERE o.is_head = 1 AND o.symbol_id IN ({placeholders}) {repo_sql}
-                """,
-                params,
-            ).fetchall()
+            if self._asof is not None:
+                rows = self._asof.live_rows_for_symbols(top_nids, repo_filter)
+            else:
+                rows = conn.execute(
+                    f"""
+                    SELECT c.content_hash, c.chunk_type, c.symbol_name, c.text, c.token_count,
+                           o.repo, o.path, o.symbol_id, o.commit_sha, o.start_line, o.end_line, o.is_head,
+                           COALESCE(cm.message, ''), COALESCE(cm.author, ''), COALESCE(cm.authored_date, '')
+                    FROM chunk_occurrences o
+                    JOIN chunks c ON o.content_hash = c.content_hash
+                    LEFT JOIN commits cm ON o.repo = cm.repo AND o.commit_sha = cm.commit_sha
+                    WHERE o.is_head = 1 AND o.symbol_id IN ({placeholders}) {repo_sql}
+                    """,
+                    params,
+                ).fetchall()
 
         existing_sids = {str(r["symbol_id"]) for r in seed_records}
         added: List[Dict[str, object]] = []
@@ -395,12 +411,8 @@ class ChronoGraphRetriever(VersionRAGRetriever):
 
         with sqlite3.connect(self.db_path) as conn:
             for hint in decision.symbol_hints:
-                sql = "SELECT DISTINCT symbol_id FROM lineage WHERE (symbol_name LIKE ? OR canonical_path LIKE ?)"
-                params: List[object] = [f"%{hint}%", f"%{hint}%"]
-                if repo_filter:
-                    sql += " AND repo = ?"
-                    params.append(repo_filter)
-                for (s,) in conn.execute(sql + " LIMIT 5", params).fetchall():
+                sql, params = self._lineage_hint_query(hint, repo_filter, 5)
+                for (s,) in conn.execute(sql, params).fetchall():
                     if s not in seen_s:
                         sids.append(s)
                         seen_s.add(s)
@@ -408,6 +420,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
             if target_param and sids:
                 prioritized: List[Dict[str, object]] = []
                 seen_keys = set()
+                asof_sql, asof_p = self._lineage_asof_sql()
                 for sid in sids[:4]:
                     rows = conn.execute(
                         """
@@ -422,10 +435,10 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                         LEFT JOIN chunk_occurrences o
                           ON o.repo = l.repo AND o.symbol_id = l.symbol_id
                          AND o.content_hash = l.content_hash AND o.commit_sha = l.first_commit
-                        WHERE l.symbol_id = ?
+                        WHERE l.symbol_id = ?{asof_sql}
                         ORDER BY ord ASC, l.id ASC
-                        """,
-                        (sid,),
+                        """.format(asof_sql=asof_sql),
+                        (sid, *asof_p),
                     ).fetchall()
                     for idx_r, row in enumerate(rows):
                         sig_or_txt = f"{row[14]}\n{row[12][:400]}"
@@ -455,7 +468,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                                         "author": row[8],
                                         "date": row[9],
                                         "prev_path": row[10] or "",
-                                        "is_head": bool(row[11]),
+                                        "is_head": bool(row[11]) and self._asof is None,
                                         "text": row[12],
                                         "token_count": row[13],
                                         "start_line": int(row[16]),
@@ -477,6 +490,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
 
             if decision.route == "DIFF" and len(decision.commit_refs) >= 2 and sids:
                 c1, c2 = decision.commit_refs[0], decision.commit_refs[1]
+                pair_asof_sql, pair_asof_p = self._lineage_asof_sql()
                 for it in base_expanded:
                     if it.get("diff_text"):
                         continue
@@ -487,10 +501,10 @@ class ChronoGraphRetriever(VersionRAGRetriever):
                         FROM lineage l
                         JOIN chunks c ON l.content_hash = c.content_hash
                         LEFT JOIN commits cm ON l.repo = cm.repo AND l.first_commit = cm.commit_sha
-                        WHERE l.symbol_id = ? AND (l.first_commit LIKE ? OR l.first_commit LIKE ?)
+                        WHERE l.symbol_id = ? AND (l.first_commit LIKE ? OR l.first_commit LIKE ?){pair_asof_sql}
                         ORDER BY ord ASC
-                        """,
-                        (sid, f"{c1}%", f"{c2}%"),
+                        """.format(pair_asof_sql=pair_asof_sql),
+                        (sid, f"{c1}%", f"{c2}%", *pair_asof_p),
                     ).fetchall()
                     if len(pair_rows) >= 2:
                         it["diff_text"] = "\n".join(
@@ -515,6 +529,25 @@ class ChronoGraphRetriever(VersionRAGRetriever):
         state: str = "auto",  # auto | working | committed
         context_lines: int = 3,
         top_k: int = 35,
+        as_of: Optional[str] = None,
+    ) -> SearchResponse:
+        """as_of=<commit sha>: answer only from the snapshot before that commit (committed state only)."""
+        if as_of is None:
+            return self._search_impl(query, budget, mode, repo, state, context_lines, top_k)
+        if mode.upper() == "DIFF_WORKING":
+            raise ValueError("as-of search cannot read the working tree")
+        with self._as_of(repo, as_of):
+            return self._search_impl(query, budget, mode, repo, "committed", context_lines, top_k)
+
+    def _search_impl(  # type: ignore[override]
+        self,
+        query: str,
+        budget: int,
+        mode: str,
+        repo: Optional[str],
+        state: str,
+        context_lines: int,
+        top_k: int,
     ) -> SearchResponse:
         t0 = time.perf_counter()
         norm_state = (state or "auto").strip().lower()
@@ -540,7 +573,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
             self.use_two_stage_hier,
             self.use_dependency_edges,
             self.use_temporal_4d,
-        )
+        ) + ((self._asof.key,) if self._asof is not None else ())
         if self.hot_cache is not None:
             cached_resp = self.hot_cache.get_query(cache_key)
             if cached_resp is not None:

@@ -42,10 +42,16 @@ class CachedLLMClient:
         provider: str = LLM_PROVIDER,
         model: str = LLM_MODEL,
         cache_path=CACHE_DB_PATH,
+        temperature: float = 0.0,
+        seed: Optional[int] = None,
     ) -> None:
         ensure_dirs()
         self.provider = provider
         self.model = model
+        # Sampling settings are sent to the provider and are part of the cache key whenever they
+        # differ from the historical defaults (temperature 0.0, no seed), so cached answers never mix.
+        self.temperature = float(temperature)
+        self.seed = seed
         self.cache_path = cache_path
         self._init_db()
         self._client = None
@@ -69,11 +75,13 @@ class CachedLLMClient:
             )
 
     @staticmethod
-    def _make_key(provider: str, model: str, system: str, prompt: str) -> str:
-        payload = json.dumps(
-            {"provider": provider, "model": model, "system": system, "prompt": prompt},
-            sort_keys=True,
-        )
+    def _make_key(provider: str, model: str, system: str, prompt: str, temperature: float = 0.0, seed: Optional[int] = None) -> str:
+        fields = {"provider": provider, "model": model, "system": system, "prompt": prompt}
+        if temperature != 0.0:
+            fields["temperature"] = temperature
+        if seed is not None:
+            fields["seed"] = seed
+        payload = json.dumps(fields, sort_keys=True)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def _get_cached(self, key: str) -> Optional[LLMResponse]:
@@ -127,7 +135,7 @@ class CachedLLMClient:
         max_tokens: int = 512,
         json_mode: bool = False,
     ) -> LLMResponse:
-        key = self._make_key(self.provider, self.model, f"{system}|json={json_mode}", prompt)
+        key = self._make_key(self.provider, self.model, f"{system}|json={json_mode}", prompt, self.temperature, self.seed)
         cached = self._get_cached(key)
         if cached is not None:
             return cached
@@ -155,12 +163,14 @@ class CachedLLMClient:
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
+        extra = {"seed": self.seed} if self.seed is not None else {}
         try:
             completion = self._client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 max_tokens=max_tokens,
-                temperature=0.0,
+                temperature=self.temperature,
+                **extra,
             )
         except Exception as exc:
             raise LLMUnavailableError(f"OpenCode API error ({self.model}): {exc}") from exc
@@ -190,8 +200,10 @@ class CachedLLMClient:
             "messages": messages,
             "stream": False,
             "think": False,
-            "options": {"temperature": 0.0, "num_predict": max_tokens, "num_ctx": 4096},
+            "options": {"temperature": self.temperature, "num_predict": max_tokens, "num_ctx": 4096},
         }
+        if self.seed is not None:
+            payload["options"]["seed"] = self.seed
         if json_mode:
             payload["format"] = "json"
         try:
@@ -225,7 +237,7 @@ class CachedLLMClient:
             msg = client.messages.create(
                 model=self.model,
                 max_tokens=max_tokens,
-                temperature=0.0,
+                temperature=self.temperature,  # the Messages API has no seed parameter
                 system=system or "",
                 messages=[{"role": "user", "content": prompt}],
             )

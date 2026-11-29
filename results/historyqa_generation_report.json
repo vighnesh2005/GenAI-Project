@@ -5,19 +5,19 @@
   "sanity_valid_count": 20,
   "per_type_counts": {
     "version_at_commit": {
-      "pool_size": 5330,
+      "pool_size": 5606,
       "sampled": 50
     },
     "param_added_commit": {
-      "pool_size": 189,
+      "pool_size": 209,
       "sampled": 50
     },
     "version_diff": {
-      "pool_size": 5330,
+      "pool_size": 5606,
       "sampled": 50
     },
     "why_changed": {
-      "pool_size": 3241,
+      "pool_size": 3363,
       "sampled": 50
     }
   },
@@ -26,72 +26,72 @@
       "qid": "hqa_0000",
       "type": "version_at_commit",
       "repo": "click",
-      "symbol": "Context.__exit__",
-      "question": "What did `Context.__exit__` in click (src/click/core.py) look like at commit d9af5cfa?",
-      "gt_commit": "d9af5cfa",
+      "symbol": "Command.make_parser",
+      "question": "What did `Command.make_parser` in click (src/click/core.py) look like before commit 988c6839?",
+      "gt_commit": "bf8c03e8",
       "valid": true
     },
     {
       "qid": "hqa_0001",
       "type": "version_at_commit",
       "repo": "flask",
-      "symbol": "Flask.make_response",
-      "question": "What did `Flask.make_response` in flask (src/flask/app.py) look like at commit 9532cba4?",
-      "gt_commit": "9532cba4",
+      "symbol": "get_flashed_messages",
+      "question": "What did `get_flashed_messages` in flask (src/flask/helpers.py) look like at commit a4ea5df5?",
+      "gt_commit": "a4ea5df5",
       "valid": true
     },
     {
       "qid": "hqa_0002",
       "type": "version_at_commit",
       "repo": "httpx",
-      "symbol": "Request.__init__",
-      "question": "What did `Request.__init__` in httpx (httpx/_models.py) look like at commit 3f76571d?",
-      "gt_commit": "3f76571d",
+      "symbol": "get",
+      "question": "What did `get` in httpx (httpx/_api.py) look like at commit 359f77d4?",
+      "gt_commit": "359f77d4",
       "valid": true
     },
     {
       "qid": "hqa_0003",
       "type": "version_at_commit",
       "repo": "requests",
-      "symbol": "HTTPAdapter.send",
-      "question": "What did `HTTPAdapter.send` in requests (src/requests/adapters.py) look like at commit eeafb6ab?",
-      "gt_commit": "eeafb6ab",
+      "symbol": "RequestEncodingMixin._encode_params",
+      "question": "What did `RequestEncodingMixin._encode_params` in requests (src/requests/models.py) look like at commit 561e4b68?",
+      "gt_commit": "561e4b68",
       "valid": true
     },
     {
       "qid": "hqa_0004",
       "type": "version_at_commit",
       "repo": "rich",
-      "symbol": "Status.update",
-      "question": "What did `Status.update` in rich (rich/status.py) look like before commit 3a109ccd?",
-      "gt_commit": "0177b037",
+      "symbol": "Progress.open",
+      "question": "What did `Progress.open` in rich (rich/progress.py) look like at commit 3a109ccd?",
+      "gt_commit": "3a109ccd",
       "valid": true
     },
     {
       "qid": "hqa_0050",
       "type": "param_added_commit",
       "repo": "click",
-      "symbol": "_tempfilepager",
-      "question": "In which commit was parameter `cmd_params` added to `_tempfilepager` in click (src/click/_termui_impl.py)?",
-      "gt_commit": "2103e157",
+      "symbol": "_pipepager",
+      "question": "In which commit was parameter `cmd_params` added to `_pipepager` in click (src/click/_termui_impl.py)?",
+      "gt_commit": "61b69e96",
       "valid": true
     },
     {
       "qid": "hqa_0051",
       "type": "param_added_commit",
       "repo": "flask",
-      "symbol": "Scaffold.static_url_path",
-      "question": "In which commit was parameter `value` added to `Scaffold.static_url_path` in flask (src/flask/scaffold.py)?",
-      "gt_commit": "a4ea5df5",
+      "symbol": "Flask.process_response",
+      "question": "In which commit was parameter `ctx` added to `Flask.process_response` in flask (src/flask/app.py)?",
+      "gt_commit": "70d04b5a",
       "valid": true
     },
     {
       "qid": "hqa_0052",
       "type": "param_added_commit",
       "repo": "httpx",
-      "symbol": "HTTPError.request",
-      "question": "In which commit was parameter `request` added to `HTTPError.request` in httpx (httpx/_exceptions.py)?",
-      "gt_commit": "371b6e94",
+      "symbol": "put",
+      "question": "In which commit was parameter `proxy` added to `put` in httpx (httpx/_api.py)?",
+      "gt_commit": "f8981f3d",
       "valid": true
     },
     {
@@ -107,53 +107,53 @@
       "qid": "hqa_0054",
       "type": "param_added_commit",
       "repo": "rich",
-      "symbol": "Heading.create",
-      "question": "In which commit was parameter `token` added to `Heading.create` in rich (rich/markdown.py)?",
-      "gt_commit": "9d4a1f30",
+      "symbol": "Traceback.extract",
+      "question": "In which commit was parameter `locals_max_depth` added to `Traceback.extract` in rich (rich/traceback.py)?",
+      "gt_commit": "96dd4b60",
       "valid": true
     },
     {
       "qid": "hqa_0100",
       "type": "version_diff",
       "repo": "click",
-      "symbol": "get_text_stream",
-      "question": "What changed in `get_text_stream` (src/click/utils.py) in click between commit 4a888774 and commit 56db5465?",
-      "gt_commit": "56db5465",
+      "symbol": "group",
+      "question": "What changed in `group` (src/click/decorators.py) in click between commit d7915373 and commit d7915373?",
+      "gt_commit": "d7915373",
       "valid": true
     },
     {
       "qid": "hqa_0101",
       "type": "version_diff",
       "repo": "flask",
-      "symbol": "has_request_context",
-      "question": "What changed in `has_request_context` (src/flask/ctx.py) in flask between commit cbebdae6 and commit 095651be?",
-      "gt_commit": "095651be",
+      "symbol": "Blueprint.before_app_first_request",
+      "question": "What changed in `Blueprint.before_app_first_request` (src/flask/blueprints.py) in flask between commit 9e2e1de2 and commit aab1d993?",
+      "gt_commit": "aab1d993",
       "valid": true
     },
     {
       "qid": "hqa_0102",
       "type": "version_diff",
       "repo": "httpx",
-      "symbol": "Proxy.__init__",
-      "question": "What changed in `Proxy.__init__` (httpx/_config.py) in httpx between commit a54ecccd and commit 87f39f12?",
-      "gt_commit": "87f39f12",
+      "symbol": "encode_content",
+      "question": "What changed in `encode_content` (httpx/_content.py) in httpx between commit 6779fae5 and commit 2318fd82?",
+      "gt_commit": "2318fd82",
       "valid": true
     },
     {
       "qid": "hqa_0103",
       "type": "version_diff",
       "repo": "requests",
-      "symbol": "put",
-      "question": "What changed in `put` (requests/api.py) in requests between commit 2a6f290b and commit e90852d2?",
-      "gt_commit": "e90852d2",
+      "symbol": "HTTPBasicAuth.__init__",
+      "question": "What changed in `HTTPBasicAuth.__init__` (src/requests/auth.py) in requests between commit 561e4b68 and commit 561e4b68?",
+      "gt_commit": "561e4b68",
       "valid": true
     },
     {
       "qid": "hqa_0104",
       "type": "version_diff",
       "repo": "rich",
-      "symbol": "Inspect._render",
-      "question": "What changed in `Inspect._render` (rich/_inspect.py) in rich between commit 579b6ac0 and commit 3a109ccd?",
+      "symbol": "Highlighter.__call__",
+      "question": "What changed in `Highlighter.__call__` (rich/highlighter.py) in rich between commit 30ba2973 and commit 3a109ccd?",
       "gt_commit": "3a109ccd",
       "valid": true
     },
@@ -162,44 +162,44 @@
       "type": "why_changed",
       "repo": "click",
       "symbol": "Context.invoke",
-      "question": "Why was `Context.invoke` in click (src/click/core.py) changed in commit 240603f2?",
-      "gt_commit": "240603f2",
+      "question": "Why was `Context.invoke` in click (src/click/core.py) changed in commit b67832c2?",
+      "gt_commit": "b67832c2",
       "valid": true
     },
     {
       "qid": "hqa_0151",
       "type": "why_changed",
       "repo": "flask",
-      "symbol": "Flask.preprocess_request",
-      "question": "Why was `Flask.preprocess_request` in flask (src/flask/app.py) changed in commit 49943b5a?",
-      "gt_commit": "49943b5a",
+      "symbol": "Blueprint.app_template_filter",
+      "question": "Why was `Blueprint.app_template_filter` in flask (src/flask/sansio/blueprints.py) changed in commit ed1c9e95?",
+      "gt_commit": "ed1c9e95",
       "valid": true
     },
     {
       "qid": "hqa_0152",
       "type": "why_changed",
       "repo": "httpx",
-      "symbol": "Timeout.__init__",
-      "question": "Why was `Timeout.__init__` in httpx (httpx/_config.py) changed in commit 371b6e94?",
-      "gt_commit": "371b6e94",
+      "symbol": "percent_encoded",
+      "question": "Why was `percent_encoded` in httpx (httpx/_urlparse.py) changed in commit ba2e5121?",
+      "gt_commit": "ba2e5121",
       "valid": true
     },
     {
       "qid": "hqa_0153",
       "type": "why_changed",
       "repo": "requests",
-      "symbol": "RequestEncodingMixin._encode_params",
-      "question": "Why was `RequestEncodingMixin._encode_params` in requests (src/requests/models.py) changed in commit e50e5945?",
-      "gt_commit": "e50e5945",
+      "symbol": "HTTPAdapter.get_connection_with_tls_context",
+      "question": "Why was `HTTPAdapter.get_connection_with_tls_context` in requests (src/requests/adapters.py) changed in commit 561e4b68?",
+      "gt_commit": "561e4b68",
       "valid": true
     },
     {
       "qid": "hqa_0154",
       "type": "why_changed",
       "repo": "rich",
-      "symbol": "open",
-      "question": "Why was `open` in rich (rich/progress.py) changed in commit 01d01ed5?",
-      "gt_commit": "01d01ed5",
+      "symbol": "chop_cells",
+      "question": "Why was `chop_cells` in rich (rich/cells.py) changed in commit 59b1aca6?",
+      "gt_commit": "59b1aca6",
       "valid": true
     }
   ]

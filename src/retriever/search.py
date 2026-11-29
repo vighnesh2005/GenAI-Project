@@ -9,9 +9,10 @@ import re
 import sqlite3
 import subprocess
 import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
 import faiss
 import numpy as np
@@ -20,6 +21,7 @@ from sentence_transformers import SentenceTransformer
 from src.config import EMBEDDING_MODEL, INDEX_DIR, load_code_embedder
 from src.indexer.ast_chunker import count_tokens
 from src.indexer.git_indexer import tokenize_code
+from src.retriever.asof import AsOfView, get_asof_index
 from src.router.query_router import RouteDecision, route_query
 
 PRIOR_VERSION_RE = re.compile(
@@ -118,7 +120,53 @@ class VersionRAGRetriever:
         self._repo_paths: Dict[str, str] = {}
         self._head_hashes: Optional[set[str]] = None
         self._blob_cache: Dict[Tuple[str, str, str], List[str]] = {}
+        # Set only while answering an as-of question (see src/retriever/asof.py); None = leaky/HEAD.
+        self._asof: Optional[AsOfView] = None
         self._load_repo_metadata()
+
+    # ---------------------------------------------------------------- as-of (leakage-free) mode
+    def _asof_swaps(self, view: AsOfView) -> Dict[str, object]:
+        """Instance attributes replaced by their as-of counterparts while a question is answered."""
+        return {"_head_hashes": view.headlike_hashes}
+
+    @contextmanager
+    def _as_of(self, repo: Optional[str], commit_sha: str) -> Iterator[AsOfView]:
+        if not repo:
+            raise ValueError("as-of search needs the question's repo")
+        view = get_asof_index(self.index_dir).view(repo, commit_sha)
+        swaps = self._asof_swaps(view)
+        saved = {k: getattr(self, k) for k in swaps}
+        try:
+            for k, v in swaps.items():
+                setattr(self, k, v)
+            self._asof = view
+            yield view
+        finally:
+            self._asof = None
+            for k, v in saved.items():
+                setattr(self, k, v)
+
+    def _lineage_asof_sql(self) -> Tuple[str, List[object]]:
+        """Extra WHERE clause restricting `lineage l LEFT JOIN commits cm` to rows before the cutoff."""
+        if self._asof is None:
+            return "", []
+        return " AND l.repo = ? AND cm.commit_order IS NOT NULL AND cm.commit_order < ?", [self._asof.repo, self._asof.cutoff]
+
+    def _lineage_hint_query(self, hint: str, repo_filter: Optional[str], limit: int) -> Tuple[str, List[object]]:
+        like_pat = f"%{hint}%"
+        if self._asof is None:
+            sql = "SELECT DISTINCT symbol_id FROM lineage WHERE (symbol_name LIKE ? OR canonical_path LIKE ?)"
+            params: List[object] = [like_pat, like_pat]
+            if repo_filter:
+                sql += " AND repo = ?"
+                params.append(repo_filter)
+            return sql + f" LIMIT {limit}", params
+        sql = (
+            "SELECT DISTINCT l.symbol_id FROM lineage l JOIN commits cm "
+            "ON l.repo = cm.repo AND l.first_commit = cm.commit_sha "
+            "WHERE (l.symbol_name LIKE ? OR l.canonical_path LIKE ?) AND l.repo = ? AND cm.commit_order < ?"
+        )
+        return sql + f" LIMIT {limit}", [like_pat, like_pat, self._asof.repo, self._asof.cutoff]
 
     def _load_repo_metadata(self) -> None:
         if not self.db_path.exists():
@@ -147,6 +195,8 @@ class VersionRAGRetriever:
                 [query], normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False
             ).astype(np.float32)
             self._query_emb_cache[query] = qvec
+        if self._asof is not None:
+            return self._asof.dense_rank(qvec, top_k)
         k = min(top_k, len(self._faiss_hashes))
         scores, idxs = self._faiss_index.search(qvec, k)
         out: List[Tuple[str, float]] = []
@@ -161,6 +211,8 @@ class VersionRAGRetriever:
         tokens = tokenize_code(query)
         if not tokens:
             return []
+        if self._asof is not None:
+            return self._asof.bm25_rank(tokens, top_k)
         scores = self._bm25.get_scores(tokens)
         top_idx = np.argsort(scores)[::-1][:top_k]
         return [(self._bm25_hashes[i], float(scores[i])) for i in top_idx if scores[i] > 0]
@@ -217,6 +269,8 @@ class VersionRAGRetriever:
     ) -> Dict[str, Dict[str, object]]:
         if not hashes:
             return {}
+        if self._asof is not None:
+            return self._asof.fetch_rows(list(hashes), repo_filter, head_only)
         placeholders = ",".join("?" for _ in hashes)
         params: List[object] = list(hashes)
         where_extra = []
@@ -286,13 +340,7 @@ class VersionRAGRetriever:
         with sqlite3.connect(self.db_path) as conn:
             # Also match symbol_hints directly in lineage
             for hint in decision.symbol_hints:
-                like_pat = f"%{hint}%"
-                sql = "SELECT DISTINCT symbol_id FROM lineage WHERE (symbol_name LIKE ? OR canonical_path LIKE ?)"
-                params: List[object] = [like_pat, like_pat]
-                if repo_filter:
-                    sql += " AND repo = ?"
-                    params.append(repo_filter)
-                sql += " LIMIT 5"
+                sql, params = self._lineage_hint_query(hint, repo_filter, 5)
                 for (sid,) in conn.execute(sql, params).fetchall():
                     if sid not in seen_sids:
                         candidate_symbol_ids.append(sid)
@@ -318,6 +366,13 @@ class VersionRAGRetriever:
                     WHERE (l.first_commit LIKE ? OR l.last_commit LIKE ?)
                 """
                 params = [f"{c_ref}%", f"{c_ref}%"]
+                if self._asof is not None:
+                    # last_commit can name C or a later commit, so as-of matches only first_commit.
+                    sql = sql.replace("(l.first_commit LIKE ? OR l.last_commit LIKE ?)", "l.first_commit LIKE ?")
+                    params = [f"{c_ref}%"]
+                    extra, extra_p = self._lineage_asof_sql()
+                    sql += extra
+                    params.extend(extra_p)
                 if repo_filter:
                     sql += " AND l.repo = ?"
                     params.append(repo_filter)
@@ -380,7 +435,7 @@ class VersionRAGRetriever:
                             "author": row[8],
                             "date": row[9],
                             "prev_path": row[10] or "",
-                            "is_head": bool(row[11]),
+                            "is_head": bool(row[11]) and self._asof is None,
                             "text": row[12],
                             "token_count": row[13],
                             "start_line": int(row[14]),
@@ -403,11 +458,12 @@ class VersionRAGRetriever:
                     LEFT JOIN chunk_occurrences o
                       ON o.repo = l.repo AND o.symbol_id = l.symbol_id
                      AND o.content_hash = l.content_hash AND o.commit_sha = l.first_commit
-                    WHERE l.symbol_id = ?
+                    WHERE l.symbol_id = ?{asof_sql}
                     ORDER BY ord DESC, l.id DESC
                     LIMIT 20
                 """
-                rows = conn.execute(sql, (sid,)).fetchall()
+                asof_sql, asof_p = self._lineage_asof_sql()
+                rows = conn.execute(sql.format(asof_sql=asof_sql), (sid, *asof_p)).fetchall()
                 if not decision.commit_refs and PRIOR_VERSION_RE.search(query) and len(rows) > 1:
                     # Rank prior historical versions ahead of HEAD when user asks for previous/before without a SHA
                     rows = rows[1:] + rows[:1]
@@ -442,7 +498,7 @@ class VersionRAGRetriever:
                             "author": row[8],
                             "date": row[9],
                             "prev_path": row[10] or "",
-                            "is_head": bool(row[11]),
+                            "is_head": bool(row[11]) and self._asof is None,
                             "text": row[12],
                             "token_count": row[13],
                             "start_line": int(row[15]),
@@ -461,6 +517,22 @@ class VersionRAGRetriever:
         repo: Optional[str] = None,
         context_lines: int = 3,
         top_k: int = 30,
+        as_of: Optional[str] = None,
+    ) -> SearchResponse:
+        """as_of=<commit sha>: answer from the snapshot before that commit (see src/retriever/asof.py)."""
+        if as_of is None:
+            return self._search_impl(query, budget, mode, repo, context_lines, top_k)
+        with self._as_of(repo, as_of):
+            return self._search_impl(query, budget, mode, repo, context_lines, top_k)
+
+    def _search_impl(
+        self,
+        query: str,
+        budget: int,
+        mode: str,
+        repo: Optional[str],
+        context_lines: int,
+        top_k: int,
     ) -> SearchResponse:
         t0 = time.perf_counter()
 

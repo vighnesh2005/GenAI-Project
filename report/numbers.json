@@ -1,0 +1,1098 @@
+{
+ "Seed": {
+  "value": "42",
+  "source": "src/config.py RANDOM_SEED"
+ },
+ "BudgetMain": {
+  "value": "2{,}000",
+  "source": "results/llm_eval_*_summary.json budget (main budget, also the tables' @2k)"
+ },
+ "BudgetMin": {
+  "value": "500",
+  "source": "src/config.py TOKEN_BUDGETS"
+ },
+ "BudgetMax": {
+  "value": "8{,}000",
+  "source": "src/config.py TOKEN_BUDGETS"
+ },
+ "BudgetHigh": {
+  "value": "4{,}000",
+  "source": "src/config.py TOKEN_BUDGETS[3] (the tables' @4k)"
+ },
+ "NBudgets": {
+  "value": "5",
+  "source": "src/config.py TOKEN_BUDGETS"
+ },
+ "CommitLimit": {
+  "value": "200",
+  "source": "src/config.py DEFAULT_COMMIT_LIMIT"
+ },
+ "NRepos": {
+  "value": "5",
+  "source": "src/config.py UPSTREAM_PINS"
+ },
+ "NBootstrap": {
+  "value": "1{,}000",
+  "source": "results/phase2_analysis.json method"
+ },
+ "GPUName": {
+  "value": "RTX 2000 Ada Generation",
+  "source": "results/chronograph_summary.json environment.gpu.name"
+ },
+ "GPUVRAM": {
+  "value": "15.6",
+  "source": "results/chronograph_summary.json environment.gpu.vram_gib"
+ },
+ "CPUName": {
+  "value": "Xeon w5-2565X",
+  "source": "results/chronograph_summary.json environment.cpu"
+ },
+ "RAMGiB": {
+  "value": "62.4",
+  "source": "results/chronograph_summary.json environment.ram_gib"
+ },
+ "VerTorch": {
+  "value": "2.15.0",
+  "source": "results/chronograph_summary.json environment.packages.torch"
+ },
+ "VerTransformers": {
+  "value": "4.57.6",
+  "source": "results/chronograph_summary.json environment.packages.transformers"
+ },
+ "VerST": {
+  "value": "5.7.0",
+  "source": "results/chronograph_summary.json environment.packages.sentence-transformers"
+ },
+ "NHQA": {
+  "value": "180",
+  "source": "results/chronograph_summary.json n.historyqa"
+ },
+ "NNoSHA": {
+  "value": "80",
+  "source": "results/chronograph_summary.json n.nosha"
+ },
+ "NLocAll": {
+  "value": "50",
+  "source": "results/chronograph_summary.json n.localization"
+ },
+ "NCplAll": {
+  "value": "50",
+  "source": "results/chronograph_summary.json n.coupling"
+ },
+ "NLocAns": {
+  "value": "45",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json n.localization"
+ },
+ "NCplAns": {
+  "value": "43",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json n.coupling"
+ },
+ "NLocDropped": {
+  "value": "5",
+  "source": "NLocAll - NLocAns"
+ },
+ "NCplDropped": {
+  "value": "7",
+  "source": "NCplAll - NCplAns"
+ },
+ "NSWE": {
+  "value": "30",
+  "source": "results/swebench_lite_summary.json n_instances"
+ },
+ "NLLM": {
+  "value": "40",
+  "source": "results/llm_eval_qwen3_4b_summary.json n_questions"
+ },
+ "NLLMPerType": {
+  "value": "10",
+  "source": "results/llm_eval_qwen3_4b_summary.json per_type"
+ },
+ "NLLMRows": {
+  "value": "160",
+  "source": "results/phase2_analysis.json llm.*.n_rows"
+ },
+ "LLMTemp": {
+  "value": "0",
+  "source": "results/llm_eval_qwen3_4b_summary.json temperature"
+ },
+ "LLMSeed": {
+  "value": "42",
+  "source": "results/llm_eval_qwen3_4b_summary.json seed"
+ },
+ "JudgeModel": {
+  "value": "\\texttt{qwen3:14b}",
+  "source": "results/llm_eval_*_summary.json judge.model"
+ },
+ "NHotQueries": {
+  "value": "20",
+  "source": "results/chronograph_summary.json hot_cache.n_queries"
+ },
+ "IdxCommitsOld": {
+  "value": "955",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxOccOld": {
+  "value": "14{,}824",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxUniqueOld": {
+  "value": "8{,}933",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxDedupOld": {
+  "value": "39.7",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxNodesOld": {
+  "value": "3{,}056",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxEdgesOld": {
+  "value": "26{,}162",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxCoChangedOld": {
+  "value": "6{,}930",
+  "source": "data/index_v0/index_report.json, graph4d_stats.json"
+ },
+ "IdxCommitsNew": {
+  "value": "955",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxOccNew": {
+  "value": "15{,}742",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxUniqueNew": {
+  "value": "9{,}600",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxDedupNew": {
+  "value": "39.0",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxNodesNew": {
+  "value": "3{,}256",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxEdgesNew": {
+  "value": "27{,}061",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxCoChangedNew": {
+  "value": "6{,}636",
+  "source": "data/index/index_report.json, graph4d_stats.json"
+ },
+ "IdxUniqueNoAST": {
+  "value": "33{,}757",
+  "source": "data/index_no_ast/index_report.json"
+ },
+ "IdxDedupNoAST": {
+  "value": "21.5",
+  "source": "data/index_no_ast/index_report.json"
+ },
+ "IdxChunkRatioNoAST": {
+  "value": "3.5",
+  "source": "IdxUniqueNoAST / IdxUniqueNew"
+ },
+ "HQAExactChrono": {
+  "value": "93.9",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAAnsChrono": {
+  "value": "94.4",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactVrag": {
+  "value": "85.0",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAAnsVrag": {
+  "value": "83.3",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactChronoCI": {
+  "value": "[90.0, 97.2]",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQASymRecChrono": {
+  "value": "98.3",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactSnapMax": {
+  "value": "2.2",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000 max over snapshot baselines"
+ },
+ "HQAExactSnapMin": {
+  "value": "0.0",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000 min over snapshot baselines"
+ },
+ "HQAExactNoRouter": {
+  "value": "1.7",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactNoLineage": {
+  "value": "58.9",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactNoAST": {
+  "value": "16.7",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAExactNoHybrid": {
+  "value": "80.6",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.2000"
+ },
+ "HQAAnsChronoMinBudget": {
+  "value": "85.6",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.500"
+ },
+ "HQAAnsChronoMaxBudget": {
+  "value": "98.3",
+  "source": "results/experiment_summary.json + chronograph_summary.json historyqa.<sys>.8000"
+ },
+ "NoSHAExactChrono": {
+  "value": "87.5",
+  "source": "results/nosha_summary.json systems + chronograph_summary.json nosha_2k"
+ },
+ "NoSHAAnsChrono": {
+  "value": "82.5",
+  "source": "results/nosha_summary.json systems + chronograph_summary.json nosha_2k"
+ },
+ "NoSHAExactVrag": {
+  "value": "77.5",
+  "source": "results/nosha_summary.json systems + chronograph_summary.json nosha_2k"
+ },
+ "NoSHAAnsVrag": {
+  "value": "71.2",
+  "source": "results/nosha_summary.json systems + chronograph_summary.json nosha_2k"
+ },
+ "LocRecAsofChrono": {
+  "value": "33.3",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofVrag": {
+  "value": "51.1",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofFlat": {
+  "value": "44.4",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofMSM": {
+  "value": "33.3",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofDense": {
+  "value": "37.8",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofBMtf": {
+  "value": "33.3",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAsofRepoMap": {
+  "value": "20.0",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocMRRAsofChrono": {
+  "value": "0.183",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocMRRAsofVrag": {
+  "value": "0.424",
+  "source": "results/experiment/chronograph_summary_asof_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakChrono": {
+  "value": "40.0",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakVrag": {
+  "value": "44.4",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakFlat": {
+  "value": "48.9",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakMSM": {
+  "value": "44.4",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakDense": {
+  "value": "35.6",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakBMtf": {
+  "value": "35.6",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecLeakRepoMap": {
+  "value": "31.1",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocMRRLeakChrono": {
+  "value": "0.250",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocMRRLeakVrag": {
+  "value": "0.400",
+  "source": "results/experiment/chronograph_summary_leaky_answerable_*.json localization.<sys>.2000"
+ },
+ "LocRecAllChrono": {
+  "value": "40.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllVrag": {
+  "value": "44.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllFlat": {
+  "value": "46.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllMSM": {
+  "value": "44.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllDense": {
+  "value": "36.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllBMtf": {
+  "value": "34.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAllRepoMap": {
+  "value": "30.0",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocMRRAllChrono": {
+  "value": "0.245",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocMRRAllVrag": {
+  "value": "0.390",
+  "source": "results/experiment_summary.json localization.<sys>.2000"
+ },
+ "LocRecAsofNoRouter": {
+  "value": "51.1",
+  "source": "as-of localization ablation_no_router"
+ },
+ "LocRecAsofNoLineage": {
+  "value": "51.1",
+  "source": "as-of localization ablation_no_lineage"
+ },
+ "LocRecAsofVragFourK": {
+  "value": "53.3",
+  "source": "as-of localization versionrag.4000"
+ },
+ "LocRecAsofChronoFourK": {
+  "value": "44.4",
+  "source": "as-of localization chronographrag.4000"
+ },
+ "LocPairedDelta": {
+  "value": "$-$17.8",
+  "source": "results/phase2_analysis.json localization_asof_answerable chronographrag-versionrag"
+ },
+ "LocPairedCI": {
+  "value": "[$-$33.3, $-$2.2]",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocPairedVragWins": {
+  "value": "10",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocPairedChronoWins": {
+  "value": "2",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocPairedTies": {
+  "value": "33",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocLeakPairedDelta": {
+  "value": "$-$4.4",
+  "source": "results/phase2_analysis.json localization_leaky_answerable"
+ },
+ "LocLeakPairedCI": {
+  "value": "[$-$17.8, $+$8.9]",
+  "source": "results/phase2_analysis.json localization_leaky_answerable"
+ },
+ "LocAblNoHierDelta": {
+  "value": "$-$13.3",
+  "source": "results/phase2_analysis.json localization_asof_answerable chronographrag-chrono_no_hier"
+ },
+ "LocAblNoHierCI": {
+  "value": "[$-$26.7, 0.0]",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocAblNoTemporalDelta": {
+  "value": "$\\pm$0.0",
+  "source": "results/phase2_analysis.json localization_asof_answerable chronographrag-chrono_no_temporal"
+ },
+ "LocAblNoTemporalCI": {
+  "value": "[0.0, 0.0]",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocAblNoDepsDelta": {
+  "value": "$+$2.2",
+  "source": "results/phase2_analysis.json localization_asof_answerable chronographrag-chrono_no_deps"
+ },
+ "LocAblNoDepsCI": {
+  "value": "[$-$4.4, $+$11.1]",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocAblFlatGraphDelta": {
+  "value": "$-$11.1",
+  "source": "results/phase2_analysis.json localization_asof_answerable chronographrag-chrono_flat_graph"
+ },
+ "LocAblFlatGraphCI": {
+  "value": "[$-$24.4, $+$2.2]",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocAblNoTemporalTies": {
+  "value": "45",
+  "source": "results/phase2_analysis.json localization_asof_answerable"
+ },
+ "LocRecAsofNoHier": {
+  "value": "46.7",
+  "source": "as-of localization chrono_no_hier.2000"
+ },
+ "CplRecAsofChrono": {
+  "value": "70.6",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecAsofVrag": {
+  "value": "58.1",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecAsofMSM": {
+  "value": "69.4",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecAsofFlat": {
+  "value": "67.9",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecAsofDense": {
+  "value": "40.5",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplHitAsofChrono": {
+  "value": "46.5",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplHitAsofVrag": {
+  "value": "30.2",
+  "source": "results/chronograph_summary_asof_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecLeakChrono": {
+  "value": "70.8",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecLeakVrag": {
+  "value": "56.4",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecLeakMSM": {
+  "value": "70.8",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecLeakFlat": {
+  "value": "72.2",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecLeakDense": {
+  "value": "40.1",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplHitLeakChrono": {
+  "value": "48.8",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplHitLeakVrag": {
+  "value": "30.2",
+  "source": "results/chronograph_summary_leaky_answerable_localization-coupling.json coupling.<sys>.2000"
+ },
+ "CplRecAllChrono": {
+  "value": "73.9",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplRecAllVrag": {
+  "value": "60.7",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplRecAllMSM": {
+  "value": "73.9",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplRecAllFlat": {
+  "value": "72.8",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplRecAllDense": {
+  "value": "42.2",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplHitAllChrono": {
+  "value": "54.0",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplHitAllVrag": {
+  "value": "36.0",
+  "source": "results/chronograph_summary.json coupling.<sys>.2000"
+ },
+ "CplHitAsofNoDeps": {
+  "value": "51.2",
+  "source": "as-of coupling chrono_no_deps.2000"
+ },
+ "CplHitAsofMSM": {
+  "value": "48.8",
+  "source": "as-of coupling chrono_msmarco.2000"
+ },
+ "CplRecAsofNoTemporal": {
+  "value": "56.7",
+  "source": "as-of coupling chrono_no_temporal.2000"
+ },
+ "CplRecAsofChronoFourK": {
+  "value": "80.1",
+  "source": "as-of coupling chronographrag.4000"
+ },
+ "CplRecAsofMSMFourK": {
+  "value": "80.1",
+  "source": "as-of coupling chrono_msmarco.4000"
+ },
+ "CplSavingsAsofChrono": {
+  "value": "65.8",
+  "source": "as-of coupling chronographrag.2000 token_savings_pct"
+ },
+ "CplSavingsAsofMin": {
+  "value": "65.2",
+  "source": "as-of coupling, min token_savings_pct over systems"
+ },
+ "CplSavingsAsofMax": {
+  "value": "67.5",
+  "source": "as-of coupling, max token_savings_pct over systems"
+ },
+ "CplPairedDelta": {
+  "value": "$+$12.4",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-versionrag_flat"
+ },
+ "CplPairedCI": {
+  "value": "[$+$1.9, $+$23.0]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplHitPairedDelta": {
+  "value": "$+$16.3",
+  "source": "results/phase2_analysis.json coupling_fullhit_asof_answerable"
+ },
+ "CplHitPairedCI": {
+  "value": "[0.0, $+$30.2]",
+  "source": "results/phase2_analysis.json coupling_fullhit_asof_answerable"
+ },
+ "CplAblNoTemporalDelta": {
+  "value": "$+$13.8",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-chrono_no_temporal"
+ },
+ "CplAblNoTemporalCI": {
+  "value": "[$+$7.6, $+$20.8]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplAblNoDepsDelta": {
+  "value": "$+$1.3",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-chrono_no_deps"
+ },
+ "CplAblNoDepsCI": {
+  "value": "[$-$5.0, $+$6.5]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplAblNoHierDelta": {
+  "value": "$+$1.9",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-chrono_no_hier"
+ },
+ "CplAblNoHierCI": {
+  "value": "[$-$7.9, $+$11.5]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplAblMSMDelta": {
+  "value": "$+$1.2",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-chrono_msmarco"
+ },
+ "CplAblMSMCI": {
+  "value": "[$-$1.9, $+$5.1]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplAblFlatGraphDelta": {
+  "value": "$+$2.7",
+  "source": "results/phase2_analysis.json coupling_asof_answerable chronographrag-chrono_flat_graph"
+ },
+ "CplAblFlatGraphCI": {
+  "value": "[$-$6.7, $+$11.9]",
+  "source": "results/phase2_analysis.json coupling_asof_answerable"
+ },
+ "CplHitAblNoTemporalDelta": {
+  "value": "$+$23.3",
+  "source": "results/phase2_analysis.json coupling_fullhit_asof_answerable"
+ },
+ "CplHitAblNoTemporalCI": {
+  "value": "[$+$11.6, $+$34.9]",
+  "source": "results/phase2_analysis.json coupling_fullhit_asof_answerable"
+ },
+ "CplLeakAblNoTemporalDelta": {
+  "value": "$+$18.9",
+  "source": "results/phase2_analysis.json coupling_leaky_answerable"
+ },
+ "CplLeakAblNoTemporalCI": {
+  "value": "[$+$10.5, $+$27.0]",
+  "source": "results/phase2_analysis.json coupling_leaky_answerable"
+ },
+ "LeakLocChronoDelta": {
+  "value": "$-$6.7",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocChronoCI": {
+  "value": "[$-$17.8, $+$2.2]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocVragDelta": {
+  "value": "$+$6.7",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocVragCI": {
+  "value": "[$-$2.2, $+$17.8]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocRepoMapDelta": {
+  "value": "$-$11.1",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocRepoMapCI": {
+  "value": "[$-$20.0, $-$4.4]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization"
+ },
+ "LeakLocNSig": {
+  "value": "2",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization count significant"
+ },
+ "LeakLocNSys": {
+  "value": "9",
+  "source": "results/phase2_analysis.json asof_minus_leaky_localization count systems"
+ },
+ "LeakCplChronoDelta": {
+  "value": "$-$0.2",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplChronoCI": {
+  "value": "[$-$10.1, $+$10.0]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplVragDelta": {
+  "value": "$+$1.7",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplVragCI": {
+  "value": "[$-$2.6, $+$6.3]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplRepoMapDelta": {
+  "value": "$-$10.1",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplRepoMapCI": {
+  "value": "[$-$17.4, $-$3.5]",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling"
+ },
+ "LeakCplNSig": {
+  "value": "1",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling count significant"
+ },
+ "LeakCplNSys": {
+  "value": "10",
+  "source": "results/phase2_analysis.json asof_minus_leaky_coupling count systems"
+ },
+ "SWEFileChrono": {
+  "value": "73.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymChrono": {
+  "value": "53.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileChronoFourK": {
+  "value": "83.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymChronoFourK": {
+  "value": "56.7",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileFlat": {
+  "value": "73.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymFlat": {
+  "value": "46.7",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileFlatFourK": {
+  "value": "73.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymFlatFourK": {
+  "value": "50.0",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileMSM": {
+  "value": "70.0",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymMSM": {
+  "value": "43.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileMSMFourK": {
+  "value": "86.7",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymMSMFourK": {
+  "value": "63.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileVrag": {
+  "value": "60.0",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymVrag": {
+  "value": "40.0",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileVragFourK": {
+  "value": "73.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymVragFourK": {
+  "value": "60.0",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileDense": {
+  "value": "63.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymDense": {
+  "value": "43.3",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEFileDenseFourK": {
+  "value": "66.7",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWESymDenseFourK": {
+  "value": "56.7",
+  "source": "results/swebench_lite_summary.json systems.<sys>.<budget>"
+ },
+ "SWEInstancePP": {
+  "value": "3.3",
+  "source": "100 / NSWE"
+ },
+ "LocQuestionPP": {
+  "value": "2.2",
+  "source": "100 / NLocAns"
+ },
+ "LLMDetQwenFourChrono": {
+  "value": "87.5",
+  "source": "results/llm_eval_qwen3_4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeQwenFourChrono": {
+  "value": "55.0",
+  "source": "results/llm_eval_qwen3_4b_summary.json systems.<sys>"
+ },
+ "LLMDetQwenFourVrag": {
+  "value": "75.0",
+  "source": "results/llm_eval_qwen3_4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeQwenFourVrag": {
+  "value": "35.0",
+  "source": "results/llm_eval_qwen3_4b_summary.json systems.<sys>"
+ },
+ "LLMPairedDetQwenFour": {
+  "value": "$+$12.5",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.chrono_vs_versionrag_det"
+ },
+ "LLMPairedDetQwenFourCI": {
+  "value": "[$+$2.5, $+$25.0]",
+  "source": "results/phase2_analysis.json llm.qwen3:4b"
+ },
+ "LLMPairedJudgeQwenFour": {
+  "value": "$+$20.0",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.chrono_vs_versionrag_judge"
+ },
+ "LLMPairedJudgeQwenFourCI": {
+  "value": "[$+$7.5, $+$37.5]",
+  "source": "results/phase2_analysis.json llm.qwen3:4b"
+ },
+ "LLMRefusalsQwenFour": {
+  "value": "0",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.refusals"
+ },
+ "LLMDetPassJudgeFailQwenFour": {
+  "value": "32",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.det_pass_judge_fail"
+ },
+ "LLMDetFailJudgePassQwenFour": {
+  "value": "0",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.det_fail_judge_pass"
+ },
+ "LLMAgreeQwenFour": {
+  "value": "80.0",
+  "source": "results/phase2_analysis.json llm.qwen3:4b.judge_det_agreement_all"
+ },
+ "LLMDetGemmaThreeChrono": {
+  "value": "75.0",
+  "source": "results/llm_eval_gemma3_4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeGemmaThreeChrono": {
+  "value": "55.0",
+  "source": "results/llm_eval_gemma3_4b_summary.json systems.<sys>"
+ },
+ "LLMDetGemmaThreeVrag": {
+  "value": "62.5",
+  "source": "results/llm_eval_gemma3_4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeGemmaThreeVrag": {
+  "value": "40.0",
+  "source": "results/llm_eval_gemma3_4b_summary.json systems.<sys>"
+ },
+ "LLMPairedDetGemmaThree": {
+  "value": "$+$12.5",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.chrono_vs_versionrag_det"
+ },
+ "LLMPairedDetGemmaThreeCI": {
+  "value": "[0.0, $+$27.5]",
+  "source": "results/phase2_analysis.json llm.gemma3:4b"
+ },
+ "LLMPairedJudgeGemmaThree": {
+  "value": "$+$15.0",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.chrono_vs_versionrag_judge"
+ },
+ "LLMPairedJudgeGemmaThreeCI": {
+  "value": "[$+$2.5, $+$27.5]",
+  "source": "results/phase2_analysis.json llm.gemma3:4b"
+ },
+ "LLMRefusalsGemmaThree": {
+  "value": "12",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.refusals"
+ },
+ "LLMDetPassJudgeFailGemmaThree": {
+  "value": "30",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.det_pass_judge_fail"
+ },
+ "LLMDetFailJudgePassGemmaThree": {
+  "value": "0",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.det_fail_judge_pass"
+ },
+ "LLMAgreeGemmaThree": {
+  "value": "81.2",
+  "source": "results/phase2_analysis.json llm.gemma3:4b.judge_det_agreement_all"
+ },
+ "LLMDetQwenCoderChrono": {
+  "value": "45.0",
+  "source": "results/llm_eval_qwen25coder3b_summary.json systems.<sys>"
+ },
+ "LLMJudgeQwenCoderChrono": {
+  "value": "35.0",
+  "source": "results/llm_eval_qwen25coder3b_summary.json systems.<sys>"
+ },
+ "LLMDetQwenCoderVrag": {
+  "value": "45.0",
+  "source": "results/llm_eval_qwen25coder3b_summary.json systems.<sys>"
+ },
+ "LLMJudgeQwenCoderVrag": {
+  "value": "30.0",
+  "source": "results/llm_eval_qwen25coder3b_summary.json systems.<sys>"
+ },
+ "LLMPairedDetQwenCoder": {
+  "value": "$\\pm$0.0",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.chrono_vs_versionrag_det"
+ },
+ "LLMPairedDetQwenCoderCI": {
+  "value": "[$-$12.5, $+$12.5]",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b"
+ },
+ "LLMPairedJudgeQwenCoder": {
+  "value": "$+$5.0",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.chrono_vs_versionrag_judge"
+ },
+ "LLMPairedJudgeQwenCoderCI": {
+  "value": "[$-$2.5, $+$15.0]",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b"
+ },
+ "LLMRefusalsQwenCoder": {
+  "value": "117",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.refusals"
+ },
+ "LLMDetPassJudgeFailQwenCoder": {
+  "value": "10",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.det_pass_judge_fail"
+ },
+ "LLMDetFailJudgePassQwenCoder": {
+  "value": "0",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.det_fail_judge_pass"
+ },
+ "LLMAgreeQwenCoder": {
+  "value": "93.8",
+  "source": "results/phase2_analysis.json llm.qwen2.5-coder:3b.judge_det_agreement_all"
+ },
+ "LLMDetGemmaFourChrono": {
+  "value": "77.5",
+  "source": "results/llm_eval_gemma4_e4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeGemmaFourChrono": {
+  "value": "62.5",
+  "source": "results/llm_eval_gemma4_e4b_summary.json systems.<sys>"
+ },
+ "LLMDetGemmaFourVrag": {
+  "value": "62.5",
+  "source": "results/llm_eval_gemma4_e4b_summary.json systems.<sys>"
+ },
+ "LLMJudgeGemmaFourVrag": {
+  "value": "47.5",
+  "source": "results/llm_eval_gemma4_e4b_summary.json systems.<sys>"
+ },
+ "LLMPairedDetGemmaFour": {
+  "value": "$+$15.0",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.chrono_vs_versionrag_det"
+ },
+ "LLMPairedDetGemmaFourCI": {
+  "value": "[$+$5.0, $+$27.5]",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b"
+ },
+ "LLMPairedJudgeGemmaFour": {
+  "value": "$+$15.0",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.chrono_vs_versionrag_judge"
+ },
+ "LLMPairedJudgeGemmaFourCI": {
+  "value": "[$+$5.0, $+$27.5]",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b"
+ },
+ "LLMRefusalsGemmaFour": {
+  "value": "86",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.refusals"
+ },
+ "LLMDetPassJudgeFailGemmaFour": {
+  "value": "12",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.det_pass_judge_fail"
+ },
+ "LLMDetFailJudgePassGemmaFour": {
+  "value": "0",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.det_fail_judge_pass"
+ },
+ "LLMAgreeGemmaFour": {
+  "value": "92.5",
+  "source": "results/phase2_analysis.json llm.gemma4:e4b.judge_det_agreement_all"
+ },
+ "LLMDetChronoMin": {
+  "value": "45.0",
+  "source": "min over answerers"
+ },
+ "LLMDetChronoMax": {
+  "value": "87.5",
+  "source": "max over answerers"
+ },
+ "LLMJudgeChronoMin": {
+  "value": "35.0",
+  "source": "min over answerers"
+ },
+ "LLMJudgeChronoMax": {
+  "value": "62.5",
+  "source": "max over answerers"
+ },
+ "LLMDetNaiveMax": {
+  "value": "27.5",
+  "source": "max det_correct over full_file_grep, dense_snapshot and answerers"
+ },
+ "LLMJudgeNaiveMax": {
+  "value": "2.5",
+  "source": "max judge_correct over full_file_grep, dense_snapshot and answerers"
+ },
+ "LLMNSigPaired": {
+  "value": "3",
+  "source": "results/phase2_analysis.json llm count answerers with a significant paired diff"
+ },
+ "LLMNAnswerers": {
+  "value": "4",
+  "source": "number of answerers"
+ },
+ "LLMDetPassJudgeFailMin": {
+  "value": "10",
+  "source": "min over answerers"
+ },
+ "LLMDetPassJudgeFailMax": {
+  "value": "32",
+  "source": "max over answerers"
+ },
+ "LLMDetFailJudgePassMax": {
+  "value": "0",
+  "source": "max over answerers"
+ },
+ "LLMJudgeUnparsed": {
+  "value": "0",
+  "source": "sum over answerers"
+ },
+ "OrigLLMSelfJudged": {
+  "value": "3",
+  "source": "results/archive_original/llm_eval*_summary.json judge_model == model"
+ },
+ "OrigLLMN": {
+  "value": "16",
+  "source": "results/archive_original/llm_eval*_summary.json n_questions"
+ },
+ "HotSpeedup": {
+  "value": "53.7",
+  "source": "results/chronograph_summary.json hot_cache.speedup_x"
+ },
+ "HotSavings": {
+  "value": "88.4",
+  "source": "results/chronograph_summary.json hot_cache.token_savings_pct"
+ },
+ "HotColdMs": {
+  "value": "163.3",
+  "source": "results/chronograph_summary.json hot_cache.cold_latency_ms.mean"
+ },
+ "HotWarmMs": {
+  "value": "3.04",
+  "source": "results/chronograph_summary.json hot_cache.warm_latency_ms.mean"
+ },
+ "HotHitRate": {
+  "value": "67.0",
+  "source": "results/chronograph_summary.json hot_cache.overall_hit_rate"
+ },
+ "OrigHQAExactChrono": {
+  "value": "91.1",
+  "source": "results/archive_original/chronograph_summary.json historyqa"
+ },
+ "OrigHQAAnsChrono": {
+  "value": "93.3",
+  "source": "results/archive_original/chronograph_summary.json historyqa"
+ },
+ "OrigLocRecChrono": {
+  "value": "42.0",
+  "source": "results/archive_original/chronograph_summary.json localization"
+ },
+ "OrigLocRecVrag": {
+  "value": "36.0",
+  "source": "results/archive_original/experiment_summary.json localization"
+ },
+ "OrigCplRecChrono": {
+  "value": "71.5",
+  "source": "results/archive_original/chronograph_summary.json coupling"
+ },
+ "OrigHotSpeedup": {
+  "value": "47.8",
+  "source": "results/archive_original/chronograph_summary.json hot_cache.speedup_x"
+ },
+ "OrigNoSHAExactChrono": {
+  "value": "73.8",
+  "source": "results/archive_original/nosha"
+ }
+}
