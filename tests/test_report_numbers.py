@@ -47,6 +47,12 @@ ALLOWED_NAMES = [
     r"Python 3",
     r"UniXcoder",
     r"top-\$?k\$?",
+    r"Graph-R1",
+    r"Jina Embeddings~?\s?2",
+    r"\bF1\b",
+    r"\bv[01]\b",  # index versions (v0 = with the base-snapshot bug, v1 = fixed)
+    r"95\\%",  # confidence level of every interval
+    r"Author ?[12]",  # the template's author placeholders
 ]
 YEAR_RE = re.compile(r"(?<![\d.,])(200[5-9]|201\d|202[0-7])(?![\d.,])")
 AXIS_RE = re.compile(r"\bD[1-4]\b")
@@ -79,6 +85,9 @@ def prose_of(tex: str) -> str:
     tex = tex.split("\\end{document}", 1)[0]
     for cmd in ("input", "include", "includegraphics", "cite", "citep", "citet", "citeauthor", "citeyear", "ref", "autoref", "eqref", "label", "url", "href", "texttt", "bibliography", "bibliographystyle", "setlength", "vspace", "hspace", "resizebox", "Description"):
         tex = strip_balanced(tex, cmd)
+    tex = tex.replace("\\\\", " ")  # line breaks, so "\\\\SHA-256" is not read as a macro
+    tex = re.sub(r"\[[^\]]*=[^\]]*\]", " ", tex)  # key=value option lists (TikZ, graphics)
+    tex = re.sub(r"\d+(\.\d+)?(mm|pt|cm|em|ex)\b", " ", tex)  # layout dimensions
     tex = re.sub(r"\\begin\{(tabular\*?|tikzpicture|figure\*?|table\*?)\}(\[[^\]]*\])?(\{[^}]*\})*", " ", tex)
     tex = re.sub(r"\\[A-Za-z]+", " ", tex)  # remaining macro names (letters only, so no digits)
     for name in ALLOWED_NAMES:
@@ -92,7 +101,8 @@ def hardcoded_numbers(tex: str) -> list[str]:
     lines = []
     for ln_no, line in enumerate(prose_of(tex).splitlines(), 1):
         if DIGIT_RE.search(line):
-            lines.append(line.strip())
+            hits = [line[max(0, m.start() - 25) : m.end() + 15].strip() for m in DIGIT_RE.finditer(line)]
+            lines.append(" | ".join(hits))
     return lines
 
 
@@ -133,7 +143,7 @@ def _prose_files() -> list[Path]:
         i += 1
         for inc in re.findall(r"\\input\{([^}]+)\}", re.sub(r"(?<!\\)%.*", "", f.read_text())):
             p = (REPORT / inc).with_suffix(".tex") if not inc.endswith(".tex") else REPORT / inc
-            if p.parent.name == "tables" or p.name == "numbers.tex" or p in seen:
+            if "#" in inc or p.parent.name == "tables" or p.name == "numbers.tex" or p in seen:
                 continue
             seen.add(p)
             files.append(p)

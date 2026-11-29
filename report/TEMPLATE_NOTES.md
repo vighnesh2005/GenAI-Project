@@ -70,6 +70,49 @@ The template has no figure folder. The report adds `report/figures/` (generated 
 | Use of AI | Use of AI |
 | Author contributions | Author Specific Contribution |
 
-## Bibliography verification
+## Bibliography verification (2026-11-29)
 
-See the "Bibliography verification" section appended below after Step 2.
+`report/references.bib` has 42 entries: 39 papers plus 3 software/specification references. Authors and
+titles were generated from fetched metadata, not typed by hand (arXiv API for the arXiv entries, Crossref
+for the DOI-only ones; the script is kept in the session scratchpad and summarised in AUDIT_LOG).
+
+How each was checked:
+- **Existence:** all 34 arXiv IDs resolve on the arXiv API with the expected title; the 5 DOI-only papers
+  (Zimmermann 2005 TSE, Gall 1998 ICSM, Cormack 2009 SIGIR, Robertson & Zaragoza 2009 FnTIR,
+  Brin & Page 1998) resolve on Crossref.
+- **Venue:** confirmed by a Crossref DOI (ACL Anthology, ACM, IEEE, TACL, NeurIPS 37) and/or the
+  arXiv comment / journal_ref and/or Semantic Scholar's venue field.
+  - Venue confirmed by Semantic Scholar only: RepoBench (ICLR 2024).
+  - Confirmed by the arXiv comment only: RepoGraph (ICLR 2025), OpenHands (ICLR 2025),
+    GraphCodeBERT (ICLR 2021), SWE-bench (ICLR 2024), RLPG (ICML 2023, journal_ref),
+    CrossCodeEval (NeurIPS 2023 D&B), RAG (NeurIPS 2020), Sentence-BERT (EMNLP 2019).
+- **Software / spec (`@misc`):** MCP specification 2024-11-05, Aider repository map, Tree-sitter.
+  Each URL returned HTTP 200 on 2026-11-29.
+- **Not reachable:** DBLP answered with a bot-check page, so it was not used.
+
+Corrections to entries taken from the old `paper/references.bib`:
+- **Graph-R1** is ICML **2026** (arXiv journal_ref), not 2025. Key renamed `luo2026graphr1`.
+- **TeaRAG** is now published in ACM TOIS vol. 44 (2026, doi 10.1145/3818621), not only arXiv. Key renamed `zhang2026tearag`.
+- **cAST** is published in Findings of EMNLP 2025 (doi 10.18653/v1/2025.findings-emnlp.430). The old entry gave arXiv only, with "Zhang, Yilin and others".
+- **Agentless**: no published venue could be confirmed (Crossref has no title match; Semantic Scholar lists arXiv). Cited as an arXiv preprint.
+- **BM25 (Robertson & Zaragoza):** the old entry's vol. 3(4) pp. 333–389 does not match Crossref's record (vol. 4, pp. 1–174). Cited by DOI with volume and pages omitted.
+
+**Removed because they could not be verified:** none. Every entry in the old bib was found. Entries that
+are only preprints (TERAG, A-RAG, RANGER, GraphRAG, Agentless, CodeSearchNet, Jina Embeddings 2,
+MS MARCO, Nogueira & Cho) are cited as arXiv preprints, not as venue papers.
+
+Related Works cites 39 papers, above the template's minimum of 20.
+
+## Build notes
+
+- `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, no "??".
+- **One overfull box:** `tables/historyqa_budgets.tex`, 6.8pt too wide. It is a generated two-column
+  table, left unedited.
+- **Layout-only adaptations in `main.tex`:**
+  - `\inputwide` typesets five generated single-column tables (swebench, appx_*) across both columns;
+  - two wide figures use `figure*`;
+  - `\sloppy`;
+  - `\clearpage` at the end so the last appendix float is shipped.
+- **Packages added in the preamble:** `xspace` and `tikz`. The class, bst and sty files are untouched.
+- **BibTeX warnings** (missing publisher/address, no pages for arXiv entries) come from ACM-Reference-Format
+  on preprints and proceedings. They are cosmetic.
