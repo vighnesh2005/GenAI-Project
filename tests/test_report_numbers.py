@@ -52,7 +52,7 @@ ALLOWED_NAMES = [
     r"\bF1\b",
     r"\bv[01]\b",  # index versions (v0 = with the base-snapshot bug, v1 = fixed)
     r"95\\%",  # confidence level of every interval
-    r"Author ?[12]",  # the template's author placeholders
+    r"\b\d{3}cs\d{4}\b",  # author roll numbers (and their e-mail user names)
 ]
 YEAR_RE = re.compile(r"(?<![\d.,])(200[5-9]|201\d|202[0-7])(?![\d.,])")
 AXIS_RE = re.compile(r"\bD[1-4]\b")

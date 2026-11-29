@@ -216,3 +216,9 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 107 | new `src/eval/export_readme_results.py`; `python -m src.eval.export_readme_results` | <1s | "Key Verified Results" replaced by a block generated from `report/numbers.json` (same values as the report) between markers; `--check` mode added to `tests/test_report_numbers.py` |
 | 108 | README edits by hand (no numbers): "Corrections & Reproducibility" section, exact reproduction commands (requirements.lock, PYTHONHASHSEED=0, run_all.py, SWE-bench, 4 LLM evals with the qwen3:14b judge, analysis, verify, report); "CPU-friendly" dropped from the intro; report link → report/main.pdf; old "One-Command Full Reproduction" (self-judged gemma4 command) removed | — | the LLM loop's out-stems checked by shell expansion; the `--verify` command run as written: all PASS |
 | 109 | `python -m tests.test_report_numbers` | 4s | PASS (numbers, tables, README block fresh; prose has no hard-coded numbers) |
+
+## Phase 3b — Step 1: authors
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 110 | `report/main.tex`: the template's `\author{}` + `\affiliation{}` + `\email{}` block for N. Pranav, M. Vighnesh Prasad, G. V. Sai Sri Vardhan (in that order). Roll numbers go in `\department{Roll No. ...}`, affiliation IIITDM Kurnool, Kurnool, India; `\shortauthors` updated; Author Specific Contribution filled with the supplied lines ("4-axis" spelled "four-axis" so the digit check holds). All "Author 1/2" placeholders gone | — | builds; `tests.test_report_numbers` PASS (roll-number pattern allowlisted) |

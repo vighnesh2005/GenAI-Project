@@ -31,21 +31,31 @@
 
 \title[ChronoGraphRAG]{ChronoGraphRAG: History- and Co-Change-Aware Code Retrieval for Token-Budgeted Coding Agents, with a Leakage-Free Re-Evaluation}
 
-\author{Author 1}
+\author{N. Pranav}
 \affiliation{%
+  \department{Roll No.~123cs0004}
   \institution{IIITDM Kurnool}
   \city{Kurnool}
   \country{India}}
-\email{larst@affiliation.org}
+\email{123cs0004@iiitk.ac.in}
 
-\author{Author 2}
+\author{M. Vighnesh Prasad}
 \affiliation{%
+  \department{Roll No.~123cs0052}
   \institution{IIITDM Kurnool}
   \city{Kurnool}
   \country{India}}
-\email{larst@affiliation.org}
+\email{123cs0052@iiitk.ac.in}
 
-\renewcommand{\shortauthors}{Author1 and Author2}
+\author{G. V. Sai Sri Vardhan}
+\affiliation{%
+  \department{Roll No.~123cs0058}
+  \institution{IIITDM Kurnool}
+  \city{Kurnool}
+  \country{India}}
+\email{123cs0058@iiitk.ac.in}
+
+\renewcommand{\shortauthors}{N. Pranav, M. Vighnesh Prasad, and G. V. Sai Sri Vardhan}
 
 \begin{abstract}
 Coding agents spend much of their prompt budget reading whole files, and plain retrieval ignores two signals that version control already records: how code evolved, and which functions tend to change together. We present \sys, a retrieval engine for Python repositories that indexes every committed version of every function as deduplicated syntax-tree chunks, links them in a graph with hierarchy, dependency and temporal (evolution and co-change) edges, keeps uncommitted edits apart from committed history, caches hot chunks across agent turns, and packs results into a fixed token budget behind six Model Context Protocol tools. While re-running the project we found and fixed an indexing bug that left each repository's base snapshot empty, and a benchmark leak that let systems search code already containing the fix they were asked to localize. All commit-derived results are therefore reported in a leakage-free \emph{as-of} setting. With a \BudgetMain-token budget, \sys reaches \HQAExactChrono\% exact-version accuracy on history questions ($n=\NHQA$; flat \vrag: \HQAExactVrag\%) and \NoSHAExactChrono\% when commit hashes are removed from the question ($n=\NNoSHA$). On multi-function coupling it retrieves \CplRecAsofChrono\% of the co-modified functions against \CplRecAsofVrag\% for \vrag (paired difference \CplPairedDelta\pp, 95\% CI \CplPairedCI, $n=\NCplAns$); an ablation ties this gain to the co-change edges. On bug localization, flat \vrag is significantly better once leakage is removed (\LocRecAsofVrag\% vs.\ \LocRecAsofChrono\%, paired \LocPairedDelta\pp, CI \LocPairedCI, $n=\NLocAns$), and on SWE-bench Lite \sys ties its Flat Graph variant on file recall and trails the MS-MARCO variant at a larger budget. In an end-to-end evaluation with four small local LLMs scored by an independent \JudgeModel judge ($n=\NLLM$ per answerer), \sys leads \vrag in paired tests for \LLMNSigPaired of \LLMNAnswerers answerers, but the marginal confidence intervals overlap for all of them.
@@ -277,9 +287,9 @@ We thank the maintainers of the open-source projects this work builds on, includ
 \section{Author Specific Contribution}
 
 \begin{itemize}
-    \item Author 1:
-
-    \item Author 2:
+    \item \textbf{N. Pranav}: benchmark curation (HistoryQA, Coupling, SWE-bench Lite harnesses), baseline retrieval implementations, precision/recall/F1 evaluation.
+    \item \textbf{M. Vighnesh Prasad}: incremental git/AST deduplication indexer, four-axis code graph, dual-state isolation, hot-chunk cache, MCP server.
+    \item \textbf{G. V. Sai Sri Vardhan}: local multi-LLM evaluation, statistical analysis, reproducibility audit and leakage-free re-evaluation (indexer and judge fixes, as-of protocol), manuscript and figures.
 \end{itemize}
 
 \bibliographystyle{ACM-Reference-Format}
