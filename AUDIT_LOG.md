@@ -89,3 +89,11 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 50 | `run_chronograph_eval --setting asof --limit 5 --out-dir <scratchpad>` (all 5 sections) | 47s | exit 0; loc/coupling numbers identical to the Fix 2 sanity run (#48) → restructure did not change scoring; hot cache cold 264.5 ms → warm 2.76 ms (GPU) |
 | 51 | `run_nosha_eval --limit 5 --out-dir <scratchpad>` | 10s | exit 0 |
 | 52 | `python -m tests.test_raw_results --verify <both summaries>` | ~3s | **PASS**: every block == recomputation from raw; no duplicate (qid, system, budget) rows; n == #questions (historyqa 25 rows, nosha 10, localization 180, coupling 70, nosha eval 25) |
+
+## Phase 1 — Fix 4: ablations always reported
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 53 | `run_chronograph_eval.py`: chrono_no_deps / chrono_no_temporal / chrono_no_hier added to Coupling (were Localization-only), same retriever objects and flags (computation unchanged); `REQUIRED_ABLATIONS` guard raises if either section's summary lacks them; `ablations_reported` recorded in summary. `run_all.py` + Makefile `eval`/`chronograph` run 3 configurations: appendix (leaky, all — original file names), primary (asof, answerable), primary (leaky, answerable). Verifier in `tests/test_raw_results.py` checks ablations at every budget | — | — |
+| 54 | `run_chronograph_eval --sections localization coupling --setting {asof,leaky} --limit 5 --out-dir <scratchpad>` | 43s / 27s | exit 0; 3 ablations present in both sections, both settings; coupling now 10 systems |
+| 55 | `python -m tests.test_raw_results --verify <both summaries>` | ~3s | **PASS** (ablations at loc 500/1000/2000/4000 and coupling 2000/4000; summary == raw) |

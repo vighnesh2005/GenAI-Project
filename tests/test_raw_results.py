@@ -44,7 +44,17 @@ def _close(a: object, b: object) -> bool:
 def verify_chronograph(summary_path: Path) -> None:
     from src.eval.run_chronograph_eval import CPL_METRICS, HQA_METRICS, LOC_METRICS, NOSHA_METRICS
 
+    from src.eval.run_chronograph_eval import REQUIRED_ABLATIONS
+
     summ = json.loads(Path(summary_path).read_text())
+    for section in ("localization", "coupling"):
+        if section in summ["raw_files"]:
+            missing = [a for a in REQUIRED_ABLATIONS if a not in summ[section]]
+            assert not missing, f"{section}: ablations {missing} not reported"
+            budgets = {b for by_b in summ[section].values() for b in by_b}
+            for a in REQUIRED_ABLATIONS:
+                assert set(summ[section][a]) == budgets, f"{section}/{a}: not run at every budget"
+            print(f"    {section}: ablations {list(REQUIRED_ABLATIONS)} reported at budgets {sorted(budgets, key=int)}")
     metrics = {"historyqa": HQA_METRICS, "nosha": NOSHA_METRICS, "localization": LOC_METRICS, "coupling": CPL_METRICS}
     key = {"historyqa": "historyqa", "nosha": "nosha_2k", "localization": "localization", "coupling": "coupling"}
     for section, raw_file in summ["raw_files"].items():
