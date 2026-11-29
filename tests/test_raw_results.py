@@ -84,6 +84,53 @@ def verify_nosha(summary_path: Path) -> None:
     print(f"    nosha: {len(rows)} raw rows, summary == raw recomputation, n={summ['n_questions']}")
 
 
+def verify_experiment(summary_path: Path) -> None:
+    """run_experiments summary: recompute HistoryQA / Localization blocks from historyqa_raw / localization_raw{sfx}."""
+    from src.eval.eval_settings import result_suffix
+
+    summ = json.loads(Path(summary_path).read_text())
+    d = Path(summary_path).parent
+    hqa_m = ("sym_recall", "sym_precision", "sym_f1", "mrr", "exact_version", "ver_precision", "ver_f1", "answer_correct", "tokens_used", "latency_ms")
+    loc_m = ("sym_recall", "sym_precision", "sym_f1", "mrr", "file_recall", "file_precision", "tokens_used", "latency_ms")
+    for section, raw_name, metrics, n_key in (
+        ("historyqa", "historyqa_raw.jsonl", hqa_m, "historyqa_n"),
+        ("localization", f"localization_raw{result_suffix(summ['localization_setting'], summ['localization_questions'])}.jsonl", loc_m, "localization_n"),
+    ):
+        if section not in summ.get("sections", []):
+            continue
+        rows = read_raw(d / raw_name)
+        dup = [k for k, c in Counter((r["qid"], r["system"], r["budget"]) for r in rows).items() if c > 1]
+        assert not dup, f"{section}: duplicate rows {dup[:3]}"
+        recomputed = summarize_by_system_budget(rows, metrics)
+        assert _close(recomputed, summ[section]), f"{section}: summary differs from {raw_name}"
+        assert all(blk["n"] == summ[n_key] for by_b in summ[section].values() for blk in by_b.values())
+        print(f"    {section}: {len(rows)} rows in {raw_name}, {len(recomputed)} systems, summary == raw recomputation, n={summ[n_key]}")
+
+
+def verify_llm(summary_path: Path) -> None:
+    summ = json.loads(Path(summary_path).read_text())
+    rows = read_raw(Path(summary_path).with_name(Path(summary_path).name.replace("_summary.json", "_raw.jsonl")))
+    for s, blk in summ["systems"].items():
+        rs = [r for r in rows if r["system"] == s]
+        assert blk["n"] == len(rs) == summ["n_questions"], f"{s}: n mismatch"
+        assert _close(blk["det_correct"], bootstrap_ci([r["det_correct"] for r in rs])) and _close(blk["judge_correct"], bootstrap_ci([r["judge_correct"] for r in rs]))
+        assert blk["judge_unparsed"] == sum(1 for r in rs if not r["judge_parsed"])
+    print(f"    llm: {len(rows)} raw rows, {len(summ['systems'])} systems, summary == raw recomputation, n={summ['n_questions']}, answerer {summ['answerer']['model']}, judge {summ['judge']['model']}")
+
+
+def verify_swebench(summary_path: Path) -> None:
+    summ = json.loads(Path(summary_path).read_text())
+    rows = read_raw(Path(summary_path).with_name("swebench_lite_raw.jsonl"))
+    metrics = ("file_recall", "file_precision", "sym_recall", "sym_precision", "sym_f1", "mrr", "tokens_used")
+    for s, by_b in summ["systems"].items():
+        for b, blk in by_b.items():
+            rs = [r for r in rows if r["system"] == s and str(r["budget"]) == b]
+            assert len(rs) == summ["n_instances"], f"{s}@{b}: {len(rs)} rows"
+            for m in metrics:
+                assert _close(blk[m], bootstrap_ci([float(r[m]) for r in rs])), f"{s}@{b} {m} differs from raw"
+    print(f"    swebench: {len(rows)} raw rows, {len(summ['systems'])} systems, summary == raw recomputation, n={summ['n_instances']}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--verify", nargs="*", type=Path, default=[])
@@ -91,7 +138,16 @@ def main() -> None:
     test_roundtrip_and_summary()
     print("[PASS] test_roundtrip_and_summary")
     for p in args.verify:
-        (verify_nosha if "nosha" in p.name else verify_chronograph)(p)
+        if "nosha" in p.name:
+            verify_nosha(p)
+        elif p.name.startswith("experiment_summary"):
+            verify_experiment(p)
+        elif p.name.startswith("swebench"):
+            verify_swebench(p)
+        elif p.name.startswith("llm_eval"):
+            verify_llm(p)
+        else:
+            verify_chronograph(p)
         print(f"[PASS] verify {p.name}")
     print("[PASS] test_raw_results")
 

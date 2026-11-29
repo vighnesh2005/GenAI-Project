@@ -497,7 +497,7 @@ def t_llm(inp: Inputs) -> Optional[Table]:
     cols = [
         Col("Deterministic", lambda p: ci(sysblk(p), "det_correct"), "ci"),
         Col("LLM judge", lambda p: ci(sysblk(p), "judge_correct"), "ci"),
-        Col("Agreement", lambda p: sysblk(p).get("judge_det_agreement", float("nan")) * 100.0),
+        Col("Agreement", lambda p: sysblk(p).get("judge_det_agreement", float("nan")) * 100.0, "f1", None),
         Col("Tokens sent", lambda p: mean(sysblk(p), "tokens_sent", 1.0), "int", None),
     ]
     judge = (any_s.get("judge") or {}).get("model", any_s.get("judge_model"))
