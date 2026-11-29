@@ -1,0 +1,1623 @@
+{
+  "budgets": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+  ],
+  "sections": [
+    "localization"
+  ],
+  "localization_setting": "leaky",
+  "localization_questions": "answerable",
+  "historyqa_n": 0,
+  "localization_n": 45,
+  "historyqa": {},
+  "historyqa_by_type": {},
+  "localization": {
+    "full_file_grep": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_f1": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "mrr": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "tokens_used": {
+          "mean": 490.5556,
+          "ci_low": 485.4444,
+          "ci_high": 495.2222
+        },
+        "latency_ms": {
+          "mean": 7.4684,
+          "ci_low": 5.9048,
+          "ci_high": 9.2454
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_f1": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "mrr": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "tokens_used": {
+          "mean": 982.9333,
+          "ci_low": 972.2667,
+          "ci_high": 991.7333
+        },
+        "latency_ms": {
+          "mean": 6.5518,
+          "ci_low": 5.3493,
+          "ci_high": 7.8383
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_precision": {
+          "mean": 0.2222,
+          "ci_low": 0.1219,
+          "ci_high": 0.3333
+        },
+        "sym_f1": {
+          "mean": 0.237,
+          "ci_low": 0.1259,
+          "ci_high": 0.3483
+        },
+        "mrr": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_precision": {
+          "mean": 0.2222,
+          "ci_low": 0.1219,
+          "ci_high": 0.3333
+        },
+        "tokens_used": {
+          "mean": 1986.2222,
+          "ci_low": 1980.4667,
+          "ci_high": 1991.9333
+        },
+        "latency_ms": {
+          "mean": 9.2751,
+          "ci_low": 7.428,
+          "ci_high": 11.164
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "sym_f1": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "mrr": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "file_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1556,
+          "ci_high": 0.4
+        },
+        "tokens_used": {
+          "mean": 3971.4889,
+          "ci_low": 3960.2194,
+          "ci_high": 3982.1128
+        },
+        "latency_ms": {
+          "mean": 11.2864,
+          "ci_low": 8.9998,
+          "ci_high": 13.5585
+        }
+      }
+    },
+    "grep_sliding_window": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.1111,
+          "ci_low": 0.0222,
+          "ci_high": 0.2
+        },
+        "sym_precision": {
+          "mean": 0.1111,
+          "ci_low": 0.0222,
+          "ci_high": 0.2
+        },
+        "sym_f1": {
+          "mean": 0.1111,
+          "ci_low": 0.0222,
+          "ci_high": 0.2
+        },
+        "mrr": {
+          "mean": 0.1111,
+          "ci_low": 0.0222,
+          "ci_high": 0.2
+        },
+        "file_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1333,
+          "ci_high": 0.4
+        },
+        "file_precision": {
+          "mean": 0.2667,
+          "ci_low": 0.1333,
+          "ci_high": 0.4
+        },
+        "tokens_used": {
+          "mean": 389.5111,
+          "ci_low": 371.8594,
+          "ci_high": 405.2911
+        },
+        "latency_ms": {
+          "mean": 3.4402,
+          "ci_low": 3.2488,
+          "ci_high": 3.6022
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.1333,
+          "ci_low": 0.0444,
+          "ci_high": 0.2444
+        },
+        "sym_precision": {
+          "mean": 0.0815,
+          "ci_low": 0.0222,
+          "ci_high": 0.163
+        },
+        "sym_f1": {
+          "mean": 0.0963,
+          "ci_low": 0.0259,
+          "ci_high": 0.1815
+        },
+        "mrr": {
+          "mean": 0.1185,
+          "ci_low": 0.0296,
+          "ci_high": 0.2074
+        },
+        "file_recall": {
+          "mean": 0.3111,
+          "ci_low": 0.1778,
+          "ci_high": 0.4444
+        },
+        "file_precision": {
+          "mean": 0.1963,
+          "ci_low": 0.1036,
+          "ci_high": 0.2963
+        },
+        "tokens_used": {
+          "mean": 876.8444,
+          "ci_low": 848.3922,
+          "ci_high": 904.2017
+        },
+        "latency_ms": {
+          "mean": 3.3491,
+          "ci_low": 3.2457,
+          "ci_high": 3.4552
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2889,
+          "ci_low": 0.1556,
+          "ci_high": 0.4222
+        },
+        "sym_precision": {
+          "mean": 0.0963,
+          "ci_low": 0.0526,
+          "ci_high": 0.1497
+        },
+        "sym_f1": {
+          "mean": 0.1403,
+          "ci_low": 0.0759,
+          "ci_high": 0.2133
+        },
+        "mrr": {
+          "mean": 0.1674,
+          "ci_low": 0.0833,
+          "ci_high": 0.2637
+        },
+        "file_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.2889,
+          "ci_high": 0.5778
+        },
+        "file_precision": {
+          "mean": 0.19,
+          "ci_low": 0.1166,
+          "ci_high": 0.2719
+        },
+        "tokens_used": {
+          "mean": 1888.2444,
+          "ci_low": 1861.1744,
+          "ci_high": 1912.8461
+        },
+        "latency_ms": {
+          "mean": 3.3556,
+          "ci_low": 3.2529,
+          "ci_high": 3.4649
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4889
+        },
+        "sym_precision": {
+          "mean": 0.0674,
+          "ci_low": 0.0389,
+          "ci_high": 0.1027
+        },
+        "sym_f1": {
+          "mean": 0.1087,
+          "ci_low": 0.0639,
+          "ci_high": 0.161
+        },
+        "mrr": {
+          "mean": 0.1776,
+          "ci_low": 0.0913,
+          "ci_high": 0.2703
+        },
+        "file_recall": {
+          "mean": 0.5556,
+          "ci_low": 0.4,
+          "ci_high": 0.6889
+        },
+        "file_precision": {
+          "mean": 0.1658,
+          "ci_low": 0.1037,
+          "ci_high": 0.2277
+        },
+        "tokens_used": {
+          "mean": 3871.1111,
+          "ci_low": 3845.7656,
+          "ci_high": 3896.8444
+        },
+        "latency_ms": {
+          "mean": 3.3742,
+          "ci_low": 3.2788,
+          "ci_high": 3.4698
+        }
+      }
+    },
+    "dense_snapshot": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "sym_precision": {
+          "mean": 0.1704,
+          "ci_low": 0.0778,
+          "ci_high": 0.2667
+        },
+        "sym_f1": {
+          "mean": 0.1881,
+          "ci_low": 0.0844,
+          "ci_high": 0.2919
+        },
+        "mrr": {
+          "mean": 0.2111,
+          "ci_low": 0.1,
+          "ci_high": 0.3333
+        },
+        "file_recall": {
+          "mean": 0.3111,
+          "ci_low": 0.1778,
+          "ci_high": 0.4444
+        },
+        "file_precision": {
+          "mean": 0.2296,
+          "ci_low": 0.1222,
+          "ci_high": 0.3297
+        },
+        "tokens_used": {
+          "mean": 459.6222,
+          "ci_low": 438.8356,
+          "ci_high": 476.3122
+        },
+        "latency_ms": {
+          "mean": 24.5791,
+          "ci_low": 18.2315,
+          "ci_high": 31.907
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2889,
+          "ci_low": 0.1556,
+          "ci_high": 0.4222
+        },
+        "sym_precision": {
+          "mean": 0.1493,
+          "ci_low": 0.0678,
+          "ci_high": 0.2396
+        },
+        "sym_f1": {
+          "mean": 0.1785,
+          "ci_low": 0.0896,
+          "ci_high": 0.2719
+        },
+        "mrr": {
+          "mean": 0.2352,
+          "ci_low": 0.1185,
+          "ci_high": 0.3519
+        },
+        "file_recall": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4889
+        },
+        "file_precision": {
+          "mean": 0.1889,
+          "ci_low": 0.0995,
+          "ci_high": 0.2889
+        },
+        "tokens_used": {
+          "mean": 915.0667,
+          "ci_low": 867.7278,
+          "ci_high": 951.885
+        },
+        "latency_ms": {
+          "mean": 9.0749,
+          "ci_low": 7.3052,
+          "ci_high": 11.0562
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4889
+        },
+        "sym_precision": {
+          "mean": 0.1477,
+          "ci_low": 0.0753,
+          "ci_high": 0.2306
+        },
+        "sym_f1": {
+          "mean": 0.1872,
+          "ci_low": 0.1039,
+          "ci_high": 0.2759
+        },
+        "mrr": {
+          "mean": 0.2496,
+          "ci_low": 0.1319,
+          "ci_high": 0.3681
+        },
+        "file_recall": {
+          "mean": 0.4,
+          "ci_low": 0.2444,
+          "ci_high": 0.5333
+        },
+        "file_precision": {
+          "mean": 0.191,
+          "ci_low": 0.1068,
+          "ci_high": 0.2842
+        },
+        "tokens_used": {
+          "mean": 1814.8222,
+          "ci_low": 1705.2694,
+          "ci_high": 1904.9133
+        },
+        "latency_ms": {
+          "mean": 9.3009,
+          "ci_low": 7.5991,
+          "ci_high": 11.17
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.2889,
+          "ci_high": 0.5778
+        },
+        "sym_precision": {
+          "mean": 0.1485,
+          "ci_low": 0.0776,
+          "ci_high": 0.2305
+        },
+        "sym_f1": {
+          "mean": 0.1938,
+          "ci_low": 0.115,
+          "ci_high": 0.2813
+        },
+        "mrr": {
+          "mean": 0.2678,
+          "ci_low": 0.1543,
+          "ci_high": 0.3882
+        },
+        "file_recall": {
+          "mean": 0.4667,
+          "ci_low": 0.3111,
+          "ci_high": 0.6222
+        },
+        "file_precision": {
+          "mean": 0.1943,
+          "ci_low": 0.1106,
+          "ci_high": 0.2911
+        },
+        "tokens_used": {
+          "mean": 3437.2222,
+          "ci_low": 3213.7533,
+          "ci_high": 3641.3289
+        },
+        "latency_ms": {
+          "mean": 9.8236,
+          "ci_low": 7.9314,
+          "ci_high": 11.997
+        }
+      }
+    },
+    "bm25_only": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2,
+          "ci_low": 0.0889,
+          "ci_high": 0.3111
+        },
+        "sym_precision": {
+          "mean": 0.2,
+          "ci_low": 0.0889,
+          "ci_high": 0.3111
+        },
+        "sym_f1": {
+          "mean": 0.2,
+          "ci_low": 0.0889,
+          "ci_high": 0.3111
+        },
+        "mrr": {
+          "mean": 0.2,
+          "ci_low": 0.0889,
+          "ci_high": 0.3111
+        },
+        "file_recall": {
+          "mean": 0.2444,
+          "ci_low": 0.1111,
+          "ci_high": 0.3778
+        },
+        "file_precision": {
+          "mean": 0.2444,
+          "ci_low": 0.1111,
+          "ci_high": 0.3778
+        },
+        "tokens_used": {
+          "mean": 399.1778,
+          "ci_low": 365.9744,
+          "ci_high": 429.6617
+        },
+        "latency_ms": {
+          "mean": 33.8884,
+          "ci_low": 31.7561,
+          "ci_high": 36.1326
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2444,
+          "ci_low": 0.1111,
+          "ci_high": 0.3778
+        },
+        "sym_precision": {
+          "mean": 0.1778,
+          "ci_low": 0.0815,
+          "ci_high": 0.2778
+        },
+        "sym_f1": {
+          "mean": 0.1985,
+          "ci_low": 0.0955,
+          "ci_high": 0.3045
+        },
+        "mrr": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3444
+        },
+        "file_recall": {
+          "mean": 0.3111,
+          "ci_low": 0.1778,
+          "ci_high": 0.4444
+        },
+        "file_precision": {
+          "mean": 0.2333,
+          "ci_low": 0.1333,
+          "ci_high": 0.3407
+        },
+        "tokens_used": {
+          "mean": 742.5556,
+          "ci_low": 651.4694,
+          "ci_high": 820.2483
+        },
+        "latency_ms": {
+          "mean": 30.6438,
+          "ci_low": 28.9531,
+          "ci_high": 32.3462
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4889
+        },
+        "sym_precision": {
+          "mean": 0.1811,
+          "ci_low": 0.0959,
+          "ci_high": 0.2689
+        },
+        "sym_f1": {
+          "mean": 0.2219,
+          "ci_low": 0.1257,
+          "ci_high": 0.3143
+        },
+        "mrr": {
+          "mean": 0.2574,
+          "ci_low": 0.1407,
+          "ci_high": 0.3778
+        },
+        "file_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5111
+        },
+        "file_precision": {
+          "mean": 0.2413,
+          "ci_low": 0.14,
+          "ci_high": 0.3452
+        },
+        "tokens_used": {
+          "mean": 1470.3111,
+          "ci_low": 1262.2761,
+          "ci_high": 1664.8783
+        },
+        "latency_ms": {
+          "mean": 30.67,
+          "ci_low": 29.3006,
+          "ci_high": 32.1284
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2667,
+          "ci_high": 0.5778
+        },
+        "sym_precision": {
+          "mean": 0.1835,
+          "ci_low": 0.1036,
+          "ci_high": 0.2705
+        },
+        "sym_f1": {
+          "mean": 0.238,
+          "ci_low": 0.1446,
+          "ci_high": 0.3344
+        },
+        "mrr": {
+          "mean": 0.2828,
+          "ci_low": 0.1698,
+          "ci_high": 0.4056
+        },
+        "file_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.2889,
+          "ci_high": 0.6
+        },
+        "file_precision": {
+          "mean": 0.2401,
+          "ci_low": 0.1509,
+          "ci_high": 0.333
+        },
+        "tokens_used": {
+          "mean": 2783.7556,
+          "ci_low": 2436.6139,
+          "ci_high": 3124.3061
+        },
+        "latency_ms": {
+          "mean": 30.428,
+          "ci_low": 29.0615,
+          "ci_high": 31.8887
+        }
+      }
+    },
+    "versionrag": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5111
+        },
+        "sym_precision": {
+          "mean": 0.3333,
+          "ci_low": 0.2,
+          "ci_high": 0.4667
+        },
+        "sym_f1": {
+          "mean": 0.3481,
+          "ci_low": 0.2148,
+          "ci_high": 0.4815
+        },
+        "mrr": {
+          "mean": 0.3667,
+          "ci_low": 0.2333,
+          "ci_high": 0.5
+        },
+        "file_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2889,
+          "ci_high": 0.5556
+        },
+        "file_precision": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4778
+        },
+        "tokens_used": {
+          "mean": 473.0,
+          "ci_low": 458.9739,
+          "ci_high": 483.6894
+        },
+        "latency_ms": {
+          "mean": 55.036,
+          "ci_low": 50.2162,
+          "ci_high": 60.2712
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.3106,
+          "ci_high": 0.5783
+        },
+        "sym_precision": {
+          "mean": 0.2448,
+          "ci_low": 0.1496,
+          "ci_high": 0.3504
+        },
+        "sym_f1": {
+          "mean": 0.2948,
+          "ci_low": 0.1911,
+          "ci_high": 0.4067
+        },
+        "mrr": {
+          "mean": 0.4,
+          "ci_low": 0.2667,
+          "ci_high": 0.5333
+        },
+        "file_recall": {
+          "mean": 0.5111,
+          "ci_low": 0.3556,
+          "ci_high": 0.6667
+        },
+        "file_precision": {
+          "mean": 0.2863,
+          "ci_low": 0.1873,
+          "ci_high": 0.4011
+        },
+        "tokens_used": {
+          "mean": 935.4444,
+          "ci_low": 906.4861,
+          "ci_high": 959.3361
+        },
+        "latency_ms": {
+          "mean": 38.1233,
+          "ci_low": 35.9501,
+          "ci_high": 40.4003
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.3106,
+          "ci_high": 0.5783
+        },
+        "sym_precision": {
+          "mean": 0.1849,
+          "ci_low": 0.1122,
+          "ci_high": 0.2705
+        },
+        "sym_f1": {
+          "mean": 0.2409,
+          "ci_low": 0.1528,
+          "ci_high": 0.3383
+        },
+        "mrr": {
+          "mean": 0.4,
+          "ci_low": 0.2667,
+          "ci_high": 0.5333
+        },
+        "file_recall": {
+          "mean": 0.5111,
+          "ci_low": 0.3556,
+          "ci_high": 0.6667
+        },
+        "file_precision": {
+          "mean": 0.2413,
+          "ci_low": 0.1599,
+          "ci_high": 0.3378
+        },
+        "tokens_used": {
+          "mean": 1888.6667,
+          "ci_low": 1836.9544,
+          "ci_high": 1933.56
+        },
+        "latency_ms": {
+          "mean": 38.1036,
+          "ci_low": 35.8349,
+          "ci_high": 40.4571
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "sym_precision": {
+          "mean": 0.1448,
+          "ci_low": 0.0915,
+          "ci_high": 0.2013
+        },
+        "sym_f1": {
+          "mean": 0.2113,
+          "ci_low": 0.141,
+          "ci_high": 0.2837
+        },
+        "mrr": {
+          "mean": 0.4053,
+          "ci_low": 0.2731,
+          "ci_high": 0.5359
+        },
+        "file_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "file_precision": {
+          "mean": 0.206,
+          "ci_low": 0.1366,
+          "ci_high": 0.2808
+        },
+        "tokens_used": {
+          "mean": 3782.0,
+          "ci_low": 3671.7667,
+          "ci_high": 3872.0578
+        },
+        "latency_ms": {
+          "mean": 39.2884,
+          "ci_low": 36.6914,
+          "ci_high": 41.876
+        }
+      }
+    },
+    "ablation_no_router": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5111
+        },
+        "sym_precision": {
+          "mean": 0.3222,
+          "ci_low": 0.2,
+          "ci_high": 0.4556
+        },
+        "sym_f1": {
+          "mean": 0.3407,
+          "ci_low": 0.2074,
+          "ci_high": 0.4741
+        },
+        "mrr": {
+          "mean": 0.3667,
+          "ci_low": 0.2333,
+          "ci_high": 0.5
+        },
+        "file_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2889,
+          "ci_high": 0.5556
+        },
+        "file_precision": {
+          "mean": 0.3444,
+          "ci_low": 0.2222,
+          "ci_high": 0.4669
+        },
+        "tokens_used": {
+          "mean": 472.4,
+          "ci_low": 458.4661,
+          "ci_high": 482.8
+        },
+        "latency_ms": {
+          "mean": 54.8382,
+          "ci_low": 50.0239,
+          "ci_high": 60.4778
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2667,
+          "ci_high": 0.5561
+        },
+        "sym_precision": {
+          "mean": 0.217,
+          "ci_low": 0.1303,
+          "ci_high": 0.3181
+        },
+        "sym_f1": {
+          "mean": 0.2667,
+          "ci_low": 0.1681,
+          "ci_high": 0.3734
+        },
+        "mrr": {
+          "mean": 0.3889,
+          "ci_low": 0.2556,
+          "ci_high": 0.5222
+        },
+        "file_recall": {
+          "mean": 0.4889,
+          "ci_low": 0.3333,
+          "ci_high": 0.6444
+        },
+        "file_precision": {
+          "mean": 0.2641,
+          "ci_low": 0.1644,
+          "ci_high": 0.3737
+        },
+        "tokens_used": {
+          "mean": 935.9333,
+          "ci_low": 906.8094,
+          "ci_high": 959.5556
+        },
+        "latency_ms": {
+          "mean": 38.3747,
+          "ci_low": 36.1719,
+          "ci_high": 40.744
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2667,
+          "ci_high": 0.5561
+        },
+        "sym_precision": {
+          "mean": 0.1719,
+          "ci_low": 0.0998,
+          "ci_high": 0.2548
+        },
+        "sym_f1": {
+          "mean": 0.2257,
+          "ci_low": 0.1381,
+          "ci_high": 0.319
+        },
+        "mrr": {
+          "mean": 0.3889,
+          "ci_low": 0.2556,
+          "ci_high": 0.5222
+        },
+        "file_recall": {
+          "mean": 0.4889,
+          "ci_low": 0.3333,
+          "ci_high": 0.6444
+        },
+        "file_precision": {
+          "mean": 0.2247,
+          "ci_low": 0.1428,
+          "ci_high": 0.3203
+        },
+        "tokens_used": {
+          "mean": 1888.4889,
+          "ci_low": 1837.2178,
+          "ci_high": 1933.6056
+        },
+        "latency_ms": {
+          "mean": 38.0796,
+          "ci_low": 35.7072,
+          "ci_high": 40.4232
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "sym_precision": {
+          "mean": 0.1417,
+          "ci_low": 0.0876,
+          "ci_high": 0.1992
+        },
+        "sym_f1": {
+          "mean": 0.2068,
+          "ci_low": 0.1365,
+          "ci_high": 0.2777
+        },
+        "mrr": {
+          "mean": 0.397,
+          "ci_low": 0.2618,
+          "ci_high": 0.5278
+        },
+        "file_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "file_precision": {
+          "mean": 0.2023,
+          "ci_low": 0.1329,
+          "ci_high": 0.2771
+        },
+        "tokens_used": {
+          "mean": 3777.4667,
+          "ci_low": 3665.0861,
+          "ci_high": 3868.6233
+        },
+        "latency_ms": {
+          "mean": 38.3753,
+          "ci_low": 36.0775,
+          "ci_high": 40.8252
+        }
+      }
+    },
+    "ablation_no_lineage": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5111
+        },
+        "sym_precision": {
+          "mean": 0.3333,
+          "ci_low": 0.2,
+          "ci_high": 0.4667
+        },
+        "sym_f1": {
+          "mean": 0.3481,
+          "ci_low": 0.2148,
+          "ci_high": 0.4815
+        },
+        "mrr": {
+          "mean": 0.3667,
+          "ci_low": 0.2333,
+          "ci_high": 0.5
+        },
+        "file_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2889,
+          "ci_high": 0.5556
+        },
+        "file_precision": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4778
+        },
+        "tokens_used": {
+          "mean": 470.9556,
+          "ci_low": 457.02,
+          "ci_high": 481.3567
+        },
+        "latency_ms": {
+          "mean": 53.9831,
+          "ci_low": 49.5629,
+          "ci_high": 58.7454
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.3106,
+          "ci_high": 0.5783
+        },
+        "sym_precision": {
+          "mean": 0.2448,
+          "ci_low": 0.1496,
+          "ci_high": 0.3504
+        },
+        "sym_f1": {
+          "mean": 0.2948,
+          "ci_low": 0.1911,
+          "ci_high": 0.4067
+        },
+        "mrr": {
+          "mean": 0.4,
+          "ci_low": 0.2667,
+          "ci_high": 0.5333
+        },
+        "file_recall": {
+          "mean": 0.5111,
+          "ci_low": 0.3556,
+          "ci_high": 0.6667
+        },
+        "file_precision": {
+          "mean": 0.2863,
+          "ci_low": 0.1873,
+          "ci_high": 0.4011
+        },
+        "tokens_used": {
+          "mean": 936.0222,
+          "ci_low": 906.9467,
+          "ci_high": 959.6078
+        },
+        "latency_ms": {
+          "mean": 37.4664,
+          "ci_low": 35.3738,
+          "ci_high": 39.6066
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.3106,
+          "ci_high": 0.5783
+        },
+        "sym_precision": {
+          "mean": 0.1849,
+          "ci_low": 0.1122,
+          "ci_high": 0.2705
+        },
+        "sym_f1": {
+          "mean": 0.2409,
+          "ci_low": 0.1528,
+          "ci_high": 0.3383
+        },
+        "mrr": {
+          "mean": 0.4,
+          "ci_low": 0.2667,
+          "ci_high": 0.5333
+        },
+        "file_recall": {
+          "mean": 0.5111,
+          "ci_low": 0.3556,
+          "ci_high": 0.6667
+        },
+        "file_precision": {
+          "mean": 0.2413,
+          "ci_low": 0.1599,
+          "ci_high": 0.3378
+        },
+        "tokens_used": {
+          "mean": 1888.6667,
+          "ci_low": 1836.9544,
+          "ci_high": 1933.56
+        },
+        "latency_ms": {
+          "mean": 37.764,
+          "ci_low": 35.3544,
+          "ci_high": 40.3291
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "sym_precision": {
+          "mean": 0.1448,
+          "ci_low": 0.0915,
+          "ci_high": 0.2013
+        },
+        "sym_f1": {
+          "mean": 0.2113,
+          "ci_low": 0.141,
+          "ci_high": 0.2837
+        },
+        "mrr": {
+          "mean": 0.4053,
+          "ci_low": 0.2731,
+          "ci_high": 0.5359
+        },
+        "file_recall": {
+          "mean": 0.5333,
+          "ci_low": 0.3778,
+          "ci_high": 0.6889
+        },
+        "file_precision": {
+          "mean": 0.206,
+          "ci_low": 0.1366,
+          "ci_high": 0.2808
+        },
+        "tokens_used": {
+          "mean": 3780.7333,
+          "ci_low": 3670.4028,
+          "ci_high": 3871.32
+        },
+        "latency_ms": {
+          "mean": 39.3396,
+          "ci_low": 36.9399,
+          "ci_high": 41.8211
+        }
+      }
+    },
+    "ablation_no_hybrid": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2444,
+          "ci_low": 0.1333,
+          "ci_high": 0.3778
+        },
+        "sym_precision": {
+          "mean": 0.1815,
+          "ci_low": 0.0889,
+          "ci_high": 0.2853
+        },
+        "sym_f1": {
+          "mean": 0.203,
+          "ci_low": 0.1021,
+          "ci_high": 0.3097
+        },
+        "mrr": {
+          "mean": 0.2333,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "file_recall": {
+          "mean": 0.3333,
+          "ci_low": 0.2,
+          "ci_high": 0.4667
+        },
+        "file_precision": {
+          "mean": 0.2519,
+          "ci_low": 0.1406,
+          "ci_high": 0.3594
+        },
+        "tokens_used": {
+          "mean": 458.5778,
+          "ci_low": 437.4878,
+          "ci_high": 474.7789
+        },
+        "latency_ms": {
+          "mean": 23.9578,
+          "ci_low": 19.0197,
+          "ci_high": 30.1835
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3111,
+          "ci_low": 0.1778,
+          "ci_high": 0.4444
+        },
+        "sym_precision": {
+          "mean": 0.1419,
+          "ci_low": 0.0678,
+          "ci_high": 0.2252
+        },
+        "sym_f1": {
+          "mean": 0.1775,
+          "ci_low": 0.0919,
+          "ci_high": 0.2686
+        },
+        "mrr": {
+          "mean": 0.2574,
+          "ci_low": 0.1333,
+          "ci_high": 0.3778
+        },
+        "file_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5111
+        },
+        "file_precision": {
+          "mean": 0.1815,
+          "ci_low": 0.097,
+          "ci_high": 0.2726
+        },
+        "tokens_used": {
+          "mean": 912.3333,
+          "ci_low": 865.8656,
+          "ci_high": 949.1378
+        },
+        "latency_ms": {
+          "mean": 8.9256,
+          "ci_low": 7.1372,
+          "ci_high": 10.9976
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3556,
+          "ci_low": 0.2222,
+          "ci_high": 0.4889
+        },
+        "sym_precision": {
+          "mean": 0.1299,
+          "ci_low": 0.065,
+          "ci_high": 0.2042
+        },
+        "sym_f1": {
+          "mean": 0.1724,
+          "ci_low": 0.0982,
+          "ci_high": 0.2551
+        },
+        "mrr": {
+          "mean": 0.2674,
+          "ci_low": 0.1444,
+          "ci_high": 0.3859
+        },
+        "file_recall": {
+          "mean": 0.4,
+          "ci_low": 0.2444,
+          "ci_high": 0.5333
+        },
+        "file_precision": {
+          "mean": 0.1821,
+          "ci_low": 0.1038,
+          "ci_high": 0.2705
+        },
+        "tokens_used": {
+          "mean": 1814.4444,
+          "ci_low": 1707.4056,
+          "ci_high": 1904.9217
+        },
+        "latency_ms": {
+          "mean": 9.1102,
+          "ci_low": 7.4455,
+          "ci_high": 10.9671
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.4444,
+          "ci_low": 0.2889,
+          "ci_high": 0.5778
+        },
+        "sym_precision": {
+          "mean": 0.1288,
+          "ci_low": 0.0672,
+          "ci_high": 0.202
+        },
+        "sym_f1": {
+          "mean": 0.176,
+          "ci_low": 0.1051,
+          "ci_high": 0.254
+        },
+        "mrr": {
+          "mean": 0.2856,
+          "ci_low": 0.1668,
+          "ci_high": 0.4015
+        },
+        "file_recall": {
+          "mean": 0.4667,
+          "ci_low": 0.3111,
+          "ci_high": 0.6222
+        },
+        "file_precision": {
+          "mean": 0.1795,
+          "ci_low": 0.1024,
+          "ci_high": 0.2677
+        },
+        "tokens_used": {
+          "mean": 3416.6,
+          "ci_low": 3193.5433,
+          "ci_high": 3612.4411
+        },
+        "latency_ms": {
+          "mean": 9.366,
+          "ci_low": 7.5808,
+          "ci_high": 11.31
+        }
+      }
+    },
+    "ablation_no_ast": {
+      "500": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "sym_precision": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "sym_f1": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "mrr": {
+          "mean": 0.2222,
+          "ci_low": 0.1111,
+          "ci_high": 0.3556
+        },
+        "file_recall": {
+          "mean": 0.4222,
+          "ci_low": 0.2889,
+          "ci_high": 0.5778
+        },
+        "file_precision": {
+          "mean": 0.4,
+          "ci_low": 0.2556,
+          "ci_high": 0.5333
+        },
+        "tokens_used": {
+          "mean": 413.9333,
+          "ci_low": 398.7106,
+          "ci_high": 427.8783
+        },
+        "latency_ms": {
+          "mean": 167.4456,
+          "ci_low": 158.9195,
+          "ci_high": 178.731
+        }
+      },
+      "1000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.2667,
+          "ci_low": 0.1333,
+          "ci_high": 0.4
+        },
+        "sym_precision": {
+          "mean": 0.2111,
+          "ci_low": 0.1037,
+          "ci_high": 0.3296
+        },
+        "sym_f1": {
+          "mean": 0.2259,
+          "ci_low": 0.1148,
+          "ci_high": 0.3481
+        },
+        "mrr": {
+          "mean": 0.2444,
+          "ci_low": 0.1333,
+          "ci_high": 0.3667
+        },
+        "file_recall": {
+          "mean": 0.4889,
+          "ci_low": 0.3333,
+          "ci_high": 0.6444
+        },
+        "file_precision": {
+          "mean": 0.3741,
+          "ci_low": 0.2481,
+          "ci_high": 0.5
+        },
+        "tokens_used": {
+          "mean": 838.7556,
+          "ci_low": 797.0822,
+          "ci_high": 873.0917
+        },
+        "latency_ms": {
+          "mean": 144.9602,
+          "ci_low": 138.9319,
+          "ci_high": 150.8825
+        }
+      },
+      "2000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.3778,
+          "ci_low": 0.2444,
+          "ci_high": 0.5333
+        },
+        "sym_precision": {
+          "mean": 0.1978,
+          "ci_low": 0.1115,
+          "ci_high": 0.2941
+        },
+        "sym_f1": {
+          "mean": 0.241,
+          "ci_low": 0.1425,
+          "ci_high": 0.3398
+        },
+        "mrr": {
+          "mean": 0.2767,
+          "ci_low": 0.1593,
+          "ci_high": 0.3978
+        },
+        "file_recall": {
+          "mean": 0.6444,
+          "ci_low": 0.4889,
+          "ci_high": 0.7778
+        },
+        "file_precision": {
+          "mean": 0.395,
+          "ci_low": 0.2832,
+          "ci_high": 0.508
+        },
+        "tokens_used": {
+          "mean": 1703.2,
+          "ci_low": 1578.0417,
+          "ci_high": 1816.1217
+        },
+        "latency_ms": {
+          "mean": 144.8453,
+          "ci_low": 138.6894,
+          "ci_high": 150.7812
+        }
+      },
+      "4000": {
+        "n": 45,
+        "sym_recall": {
+          "mean": 0.5556,
+          "ci_low": 0.4,
+          "ci_high": 0.6894
+        },
+        "sym_precision": {
+          "mean": 0.2054,
+          "ci_low": 0.1211,
+          "ci_high": 0.2928
+        },
+        "sym_f1": {
+          "mean": 0.2698,
+          "ci_low": 0.173,
+          "ci_high": 0.3666
+        },
+        "mrr": {
+          "mean": 0.3044,
+          "ci_low": 0.1922,
+          "ci_high": 0.425
+        },
+        "file_recall": {
+          "mean": 0.7111,
+          "ci_low": 0.5778,
+          "ci_high": 0.8444
+        },
+        "file_precision": {
+          "mean": 0.3625,
+          "ci_low": 0.2575,
+          "ci_high": 0.4656
+        },
+        "tokens_used": {
+          "mean": 2995.6,
+          "ci_low": 2671.0583,
+          "ci_high": 3301.1856
+        },
+        "latency_ms": {
+          "mean": 143.4711,
+          "ci_low": 137.4961,
+          "ci_high": 149.2091
+        }
+      }
+    }
+  },
+  "elapsed_sec": 67.94,
+  "environment": {
+    "device_preference": "auto",
+    "device_resolved": "cuda",
+    "devices_loaded": {
+      "embedder": "cuda"
+    },
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "cpu": "Intel(R) Xeon(R) w5-2565X",
+    "cpu_logical_cores": 36,
+    "ram_gib": 62.4,
+    "gpu": {
+      "cuda_available": true,
+      "name": "NVIDIA RTX 2000 Ada Generation",
+      "vram_gib": 15.6,
+      "count": 1,
+      "torch_cuda": "13.2"
+    },
+    "python": "3.12.3",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39",
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "4.57.6",
+      "sentence-transformers": "5.7.0",
+      "faiss-cpu": "1.16.0",
+      "numpy": "2.5.5",
+      "rank-bm25": "0.2.2",
+      "tree-sitter": "0.27.0"
+    },
+    "upstream_pins": {
+      "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+      "flask": "49943b5a94413a530761350f04e896f76e8d620e",
+      "httpx": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "requests": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "rich": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b"
+    }
+  }
+}

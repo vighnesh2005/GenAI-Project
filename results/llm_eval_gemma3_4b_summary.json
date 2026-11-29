@@ -1,61 +1,186 @@
 {
   "provider": "ollama",
   "model": "gemma3:4b",
-  "judge_model": "gemma3:4b",
+  "judge_model": "qwen3:14b",
+  "answerer": {
+    "provider": "ollama",
+    "model": "gemma3:4b"
+  },
+  "judge": {
+    "provider": "ollama",
+    "model": "qwen3:14b",
+    "same_as_answerer": false
+  },
+  "temperature": 0.0,
+  "seed": 42,
+  "per_type": 10,
   "budget": 2000,
-  "n_questions": 16,
+  "n_questions": 40,
+  "qids": [
+    "hqa_0005",
+    "hqa_0006",
+    "hqa_0007",
+    "hqa_0008",
+    "hqa_0009",
+    "hqa_0010",
+    "hqa_0011",
+    "hqa_0012",
+    "hqa_0013",
+    "hqa_0014",
+    "hqa_0055",
+    "hqa_0056",
+    "hqa_0057",
+    "hqa_0058",
+    "hqa_0059",
+    "hqa_0060",
+    "hqa_0061",
+    "hqa_0062",
+    "hqa_0063",
+    "hqa_0064",
+    "hqa_0105",
+    "hqa_0106",
+    "hqa_0107",
+    "hqa_0108",
+    "hqa_0109",
+    "hqa_0110",
+    "hqa_0111",
+    "hqa_0112",
+    "hqa_0113",
+    "hqa_0114",
+    "hqa_0155",
+    "hqa_0156",
+    "hqa_0157",
+    "hqa_0158",
+    "hqa_0159",
+    "hqa_0160",
+    "hqa_0161",
+    "hqa_0162",
+    "hqa_0163",
+    "hqa_0164"
+  ],
+  "systems_evaluated": [
+    "full_file_grep",
+    "dense_snapshot",
+    "versionrag_flat",
+    "chronographrag"
+  ],
   "systems": {
     "full_file_grep": {
+      "n": 40,
       "det_correct": {
-        "mean": 0.1875,
+        "mean": 0.075,
         "ci_low": 0.0,
-        "ci_high": 0.375
+        "ci_high": 0.175
       },
       "judge_correct": {
-        "mean": 0.3125,
-        "ci_low": 0.1234,
-        "ci_high": 0.5625
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
       },
+      "judge_unparsed": 0,
+      "judge_det_agreement": 0.925,
       "tokens_sent": {
-        "mean": 1964.0,
-        "ci_low": 1935.4344,
-        "ci_high": 1988.8781
+        "mean": 1955.975,
+        "ci_low": 1920.7137,
+        "ci_high": 1979.5512
       }
     },
     "dense_snapshot": {
+      "n": 40,
       "det_correct": {
-        "mean": 0.125,
-        "ci_low": 0.0,
-        "ci_high": 0.3125
+        "mean": 0.275,
+        "ci_low": 0.15,
+        "ci_high": 0.425
       },
       "judge_correct": {
-        "mean": 0.1875,
+        "mean": 0.025,
         "ci_low": 0.0,
-        "ci_high": 0.375
+        "ci_high": 0.075
       },
+      "judge_unparsed": 0,
+      "judge_det_agreement": 0.75,
       "tokens_sent": {
-        "mean": 1883.1875,
-        "ci_low": 1792.0656,
-        "ci_high": 1948.5703
+        "mean": 1784.6,
+        "ci_low": 1669.0831,
+        "ci_high": 1876.6638
+      }
+    },
+    "versionrag_flat": {
+      "n": 40,
+      "det_correct": {
+        "mean": 0.625,
+        "ci_low": 0.475,
+        "ci_high": 0.775
+      },
+      "judge_correct": {
+        "mean": 0.4,
+        "ci_low": 0.25,
+        "ci_high": 0.55
+      },
+      "judge_unparsed": 0,
+      "judge_det_agreement": 0.775,
+      "tokens_sent": {
+        "mean": 1964.675,
+        "ci_low": 1953.8744,
+        "ci_high": 1974.325
       }
     },
     "chronographrag": {
+      "n": 40,
       "det_correct": {
-        "mean": 0.5625,
-        "ci_low": 0.3125,
-        "ci_high": 0.8125
-      },
-      "judge_correct": {
-        "mean": 0.625,
-        "ci_low": 0.375,
+        "mean": 0.75,
+        "ci_low": 0.6,
         "ci_high": 0.875
       },
+      "judge_correct": {
+        "mean": 0.55,
+        "ci_low": 0.375,
+        "ci_high": 0.675
+      },
+      "judge_unparsed": 0,
+      "judge_det_agreement": 0.8,
       "tokens_sent": {
-        "mean": 1979.0625,
-        "ci_low": 1961.3125,
-        "ci_high": 1991.8156
+        "mean": 1973.35,
+        "ci_low": 1962.5962,
+        "ci_high": 1982.0263
       }
     }
   },
-  "elapsed_sec": 833.74
+  "elapsed_sec": 424.3,
+  "environment": {
+    "device_preference": "auto",
+    "device_resolved": "cuda",
+    "devices_loaded": {
+      "embedder": "cuda"
+    },
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "cpu": "Intel(R) Xeon(R) w5-2565X",
+    "cpu_logical_cores": 36,
+    "ram_gib": 62.4,
+    "gpu": {
+      "cuda_available": true,
+      "name": "NVIDIA RTX 2000 Ada Generation",
+      "vram_gib": 15.6,
+      "count": 1,
+      "torch_cuda": "13.2"
+    },
+    "python": "3.12.3",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39",
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "4.57.6",
+      "sentence-transformers": "5.7.0",
+      "faiss-cpu": "1.16.0",
+      "numpy": "2.5.5",
+      "rank-bm25": "0.2.2",
+      "tree-sitter": "0.27.0"
+    },
+    "upstream_pins": {
+      "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+      "flask": "49943b5a94413a530761350f04e896f76e8d620e",
+      "httpx": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "requests": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "rich": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b"
+    }
+  }
 }

@@ -1,8 +1,10 @@
 {
   "n_questions": 80,
   "budget": 2000,
+  "raw_file": "/home/final_project/Downloads/genai/GENAI-Project/results/nosha_raw.jsonl",
   "systems": {
     "full_file_grep": {
+      "n": 80,
       "sym_recall": {
         "mean": 0.7375,
         "ci_low": 0.6375,
@@ -14,16 +16,17 @@
         "ci_high": 0.0
       },
       "answer_correct": {
-        "mean": 0.1,
-        "ci_low": 0.0375,
-        "ci_high": 0.175
+        "mean": 0.0375,
+        "ci_low": 0.0,
+        "ci_high": 0.0875
       }
     },
     "dense_snapshot": {
+      "n": 80,
       "sym_recall": {
-        "mean": 0.675,
-        "ci_low": 0.5625,
-        "ci_high": 0.775
+        "mean": 0.7375,
+        "ci_low": 0.6375,
+        "ci_high": 0.8375
       },
       "exact_version": {
         "mean": 0.025,
@@ -31,16 +34,17 @@
         "ci_high": 0.0625
       },
       "answer_correct": {
-        "mean": 0.1125,
-        "ci_low": 0.05,
-        "ci_high": 0.1875
+        "mean": 0.1625,
+        "ci_low": 0.0875,
+        "ci_high": 0.25
       }
     },
     "bm25_only": {
+      "n": 80,
       "sym_recall": {
-        "mean": 0.7875,
-        "ci_low": 0.7,
-        "ci_high": 0.875
+        "mean": 0.9,
+        "ci_low": 0.825,
+        "ci_high": 0.9625
       },
       "exact_version": {
         "mean": 0.0125,
@@ -54,38 +58,76 @@
       }
     },
     "versionrag": {
+      "n": 80,
       "sym_recall": {
-        "mean": 0.9125,
-        "ci_low": 0.85,
-        "ci_high": 0.975
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
       },
       "exact_version": {
-        "mean": 0.6125,
-        "ci_low": 0.5,
-        "ci_high": 0.7125
+        "mean": 0.775,
+        "ci_low": 0.675,
+        "ci_high": 0.8625
       },
       "answer_correct": {
-        "mean": 0.575,
-        "ci_low": 0.4625,
-        "ci_high": 0.6875
+        "mean": 0.7125,
+        "ci_low": 0.6125,
+        "ci_high": 0.8
       }
     },
     "ablation_no_lineage": {
+      "n": 80,
       "sym_recall": {
-        "mean": 0.925,
-        "ci_low": 0.8625,
-        "ci_high": 0.975
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
       },
       "exact_version": {
-        "mean": 0.475,
-        "ci_low": 0.3625,
-        "ci_high": 0.5875
-      },
-      "answer_correct": {
-        "mean": 0.575,
+        "mean": 0.5625,
         "ci_low": 0.4625,
         "ci_high": 0.675
+      },
+      "answer_correct": {
+        "mean": 0.675,
+        "ci_low": 0.575,
+        "ci_high": 0.775
       }
+    }
+  },
+  "environment": {
+    "device_preference": "auto",
+    "device_resolved": "cuda",
+    "devices_loaded": {
+      "embedder": "cuda"
+    },
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "cpu": "Intel(R) Xeon(R) w5-2565X",
+    "cpu_logical_cores": 36,
+    "ram_gib": 62.4,
+    "gpu": {
+      "cuda_available": true,
+      "name": "NVIDIA RTX 2000 Ada Generation",
+      "vram_gib": 15.6,
+      "count": 1,
+      "torch_cuda": "13.2"
+    },
+    "python": "3.12.3",
+    "platform": "Linux-6.17.0-1033-oem-x86_64-with-glibc2.39",
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "4.57.6",
+      "sentence-transformers": "5.7.0",
+      "faiss-cpu": "1.16.0",
+      "numpy": "2.5.5",
+      "rank-bm25": "0.2.2",
+      "tree-sitter": "0.27.0"
+    },
+    "upstream_pins": {
+      "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+      "flask": "49943b5a94413a530761350f04e896f76e8d620e",
+      "httpx": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "requests": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "rich": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b"
     }
   }
 }
