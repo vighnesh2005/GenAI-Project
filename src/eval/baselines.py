@@ -11,6 +11,7 @@ from typing import Dict, List, Optional
 from src.config import INDEX_DIR
 from src.indexer.ast_chunker import chunk_python_sliding_window, count_tokens
 from src.indexer.git_indexer import tokenize_code
+from src.retriever.asof import get_asof_index
 from src.retriever.search import RetrievedChunk, SearchResponse
 
 
@@ -20,9 +21,30 @@ class FullFileGrepBaseline:
     name = "full_file_grep"
 
     def __init__(self, index_dir: Path = INDEX_DIR) -> None:
-        self.db_path = Path(index_dir) / "versionrag.sqlite"
+        self.index_dir = Path(index_dir)
+        self.db_path = self.index_dir / "versionrag.sqlite"
         self._files: List[Dict[str, object]] = []
         self._load_head_files()
+
+    @staticmethod
+    def _file_entry(repo: str, rel_path: str, text: str, sha: str) -> Dict[str, object]:
+        return {
+            "repo": repo,
+            "path": rel_path,
+            "head_sha": sha,
+            "text": text,
+            "token_set": set(tokenize_code(f"{rel_path} {text}")),
+            "token_count": count_tokens(text),
+            "lines": len(text.splitlines()),
+        }
+
+    def _asof_files(self, repo: Optional[str], as_of: str) -> List[Dict[str, object]]:
+        """Files of the snapshot before commit `as_of`, read at C^ (never HEAD)."""
+        view = get_asof_index(self.index_dir).view(str(repo), as_of)
+        return view.cached(  # type: ignore[return-value]
+            "full_file_entries",
+            lambda: [self._file_entry(view.repo, p, t, view.parent_sha) for p, t in view.parent_files()],
+        )
 
     def _load_head_files(self) -> None:
         with sqlite3.connect(self.db_path) as conn:
@@ -43,26 +65,16 @@ class FullFileGrepBaseline:
             if not fpath.exists():
                 continue
             text = fpath.read_text(encoding="utf-8", errors="replace")
-            tokens = set(tokenize_code(f"{rel_path} {text}"))
-            self._files.append(
-                {
-                    "repo": repo,
-                    "path": rel_path,
-                    "head_sha": head_shas.get(repo, head_sha),
-                    "text": text,
-                    "token_set": tokens,
-                    "token_count": count_tokens(text),
-                    "lines": len(text.splitlines()),
-                }
-            )
+            self._files.append(self._file_entry(repo, rel_path, text, head_shas.get(repo, head_sha)))
 
-    def search(self, query: str, budget: int = 2000, repo: Optional[str] = None, **_) -> SearchResponse:
+    def search(self, query: str, budget: int = 2000, repo: Optional[str] = None, as_of: Optional[str] = None, **_) -> SearchResponse:
         t0 = time.perf_counter()
         q_tokens = tokenize_code(query)
         q_set = set(q_tokens)
+        files = self._files if as_of is None else self._asof_files(repo, as_of)
 
         scored = []
-        for f in self._files:
+        for f in files:
             if repo and f["repo"] != repo:
                 continue
             path_low = str(f["path"]).lower()
@@ -109,7 +121,7 @@ class FullFileGrepBaseline:
                     score=float(score),
                     text=str(f["text"]),
                     token_count=btok,
-                    is_head=True,
+                    is_head=as_of is None,
                 )
             )
             if tokens_used >= budget:
@@ -133,9 +145,33 @@ class GrepSlidingWindowBaseline:
     name = "grep_sliding_window"
 
     def __init__(self, index_dir: Path = INDEX_DIR) -> None:
-        self.db_path = Path(index_dir) / "versionrag.sqlite"
+        self.index_dir = Path(index_dir)
+        self.db_path = self.index_dir / "versionrag.sqlite"
         self._windows: List[Dict[str, object]] = []
         self._load_windows()
+
+    @staticmethod
+    def _windows_for_file(repo: str, rel_path: str, src: str, sha: str) -> List[Dict[str, object]]:
+        return [
+            {
+                "repo": repo,
+                "path": rel_path,
+                "head_sha": sha,
+                "start_line": ch.start_line,
+                "end_line": ch.end_line,
+                "text": ch.text,
+                "content_hash": ch.content_hash,
+                "token_set": set(tokenize_code(f"{rel_path} {ch.text}")),
+            }
+            for ch in chunk_python_sliding_window(repo, rel_path, src, window_lines=40, stride_lines=20)
+        ]
+
+    def _asof_windows(self, repo: Optional[str], as_of: str) -> List[Dict[str, object]]:
+        view = get_asof_index(self.index_dir).view(str(repo), as_of)
+        return view.cached(  # type: ignore[return-value]
+            "window_entries",
+            lambda: [w for p, t in view.parent_files() for w in self._windows_for_file(view.repo, p, t, view.parent_sha)],
+        )
 
     def _load_windows(self) -> None:
         with sqlite3.connect(self.db_path) as conn:
@@ -150,25 +186,14 @@ class GrepSlidingWindowBaseline:
             if not fpath.exists():
                 continue
             src = fpath.read_text(encoding="utf-8", errors="replace")
-            for ch in chunk_python_sliding_window(repo, rel_path, src, window_lines=40, stride_lines=20):
-                self._windows.append(
-                    {
-                        "repo": repo,
-                        "path": rel_path,
-                        "head_sha": head_shas.get(repo, ""),
-                        "start_line": ch.start_line,
-                        "end_line": ch.end_line,
-                        "text": ch.text,
-                        "content_hash": ch.content_hash,
-                        "token_set": set(tokenize_code(f"{rel_path} {ch.text}")),
-                    }
-                )
+            self._windows.extend(self._windows_for_file(repo, rel_path, src, head_shas.get(repo, "")))
 
-    def search(self, query: str, budget: int = 2000, repo: Optional[str] = None, **_) -> SearchResponse:
+    def search(self, query: str, budget: int = 2000, repo: Optional[str] = None, as_of: Optional[str] = None, **_) -> SearchResponse:
         t0 = time.perf_counter()
         q_set = set(tokenize_code(query))
+        windows = self._windows if as_of is None else self._asof_windows(repo, as_of)
         scored = []
-        for w in self._windows:
+        for w in windows:
             if repo and w["repo"] != repo:
                 continue
             hits = len(q_set & w["token_set"])  # type: ignore[operator]
@@ -211,7 +236,7 @@ class GrepSlidingWindowBaseline:
                     score=float(score),
                     text=str(w["text"]),
                     token_count=btok,
-                    is_head=True,
+                    is_head=as_of is None,
                 )
             )
             if tokens_used >= budget:

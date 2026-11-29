@@ -20,6 +20,14 @@ from src.config import (
     ensure_dirs,
 )
 from src.eval.baselines import FullFileGrepBaseline, GrepSlidingWindowBaseline
+from src.eval.eval_settings import (
+    add_eval_args,
+    as_of_commit,
+    audited,
+    prepare_commit_questions,
+    result_suffix,
+    sections_tag,
+)
 from src.indexer.ast_chunker import normalize_code
 from src.indexer.git_indexer import tokenize_code
 from src.retriever.search import VersionRAGRetriever
@@ -219,10 +227,16 @@ def score_localization_item(q: Dict[str, object], resp_dict: Dict[str, object]) 
     }
 
 
-def build_systems(
+SystemFn = Callable[..., Dict[str, object]]  # fn(query, budget, repo, as_of_commit=None) -> response dict
+
+EXPERIMENT_SECTIONS = ("historyqa", "localization")
+
+
+def build_systems_with_dirs(
     index_dir: Path,
     no_ast_index_dir: Path,
-) -> Dict[str, Callable[[str, int, str], Dict[str, object]]]:
+) -> Tuple[Dict[str, SystemFn], Dict[str, Path]]:
+    """Systems plus the index each one reads (the as-of audit uses that index's own view)."""
     full_file = FullFileGrepBaseline(index_dir=index_dir)
     grep_win = GrepSlidingWindowBaseline(index_dir=index_dir)
     versionrag = VersionRAGRetriever(index_dir=index_dir, use_router=True, use_lineage=True, retrieval_mode="hybrid")
@@ -233,40 +247,66 @@ def build_systems(
     ab_no_lineage = VersionRAGRetriever(index_dir=index_dir, use_router=True, use_lineage=False, retrieval_mode="hybrid", shared_embedder=shared_emb)
     ab_no_hybrid_dense = VersionRAGRetriever(index_dir=index_dir, use_router=True, use_lineage=True, retrieval_mode="dense", shared_embedder=shared_emb)
 
-    systems: Dict[str, Callable[[str, int, str], Dict[str, object]]] = {
-        "full_file_grep": lambda q, b, r: full_file.search(q, budget=b, repo=r).to_dict(),
-        "grep_sliding_window": lambda q, b, r: grep_win.search(q, budget=b, repo=r).to_dict(),
-        "dense_snapshot": lambda q, b, r: dense_head.search(q, budget=b, mode="CURRENT", repo=r).to_dict(),
-        "bm25_only": lambda q, b, r: bm25_only.search(q, budget=b, mode="CURRENT", repo=r).to_dict(),
-        "versionrag": lambda q, b, r: versionrag.search(q, budget=b, mode="auto", repo=r).to_dict(),
-        "ablation_no_router": lambda q, b, r: ab_no_router.search(q, budget=b, mode="auto", repo=r).to_dict(),
-        "ablation_no_lineage": lambda q, b, r: ab_no_lineage.search(q, budget=b, mode="auto", repo=r).to_dict(),
-        "ablation_no_hybrid": lambda q, b, r: ab_no_hybrid_dense.search(q, budget=b, mode="auto", repo=r).to_dict(),
+    systems: Dict[str, SystemFn] = {
+        "full_file_grep": lambda q, b, r, c=None: full_file.search(q, budget=b, repo=r, as_of=c).to_dict(),
+        "grep_sliding_window": lambda q, b, r, c=None: grep_win.search(q, budget=b, repo=r, as_of=c).to_dict(),
+        "dense_snapshot": lambda q, b, r, c=None: dense_head.search(q, budget=b, mode="CURRENT", repo=r, as_of=c).to_dict(),
+        "bm25_only": lambda q, b, r, c=None: bm25_only.search(q, budget=b, mode="CURRENT", repo=r, as_of=c).to_dict(),
+        "versionrag": lambda q, b, r, c=None: versionrag.search(q, budget=b, mode="auto", repo=r, as_of=c).to_dict(),
+        "ablation_no_router": lambda q, b, r, c=None: ab_no_router.search(q, budget=b, mode="auto", repo=r, as_of=c).to_dict(),
+        "ablation_no_lineage": lambda q, b, r, c=None: ab_no_lineage.search(q, budget=b, mode="auto", repo=r, as_of=c).to_dict(),
+        "ablation_no_hybrid": lambda q, b, r, c=None: ab_no_hybrid_dense.search(q, budget=b, mode="auto", repo=r, as_of=c).to_dict(),
     }
+    dirs = {name: Path(index_dir) for name in systems}
 
     if (no_ast_index_dir / "versionrag.sqlite").exists():
         ab_no_ast = VersionRAGRetriever(index_dir=no_ast_index_dir, use_router=True, use_lineage=True, retrieval_mode="hybrid", shared_embedder=shared_emb)
-        systems["ablation_no_ast"] = lambda q, b, r: ab_no_ast.search(q, budget=b, mode="auto", repo=r).to_dict()
+        systems["ablation_no_ast"] = lambda q, b, r, c=None: ab_no_ast.search(q, budget=b, mode="auto", repo=r, as_of=c).to_dict()
+        dirs["ablation_no_ast"] = Path(no_ast_index_dir)
 
-    return systems
+    return systems, dirs
+
+
+def build_systems(index_dir: Path, no_ast_index_dir: Path) -> Dict[str, SystemFn]:
+    return build_systems_with_dirs(index_dir, no_ast_index_dir)[0]
 
 
 def run_all(
     index_dir: Path = INDEX_DIR,
     no_ast_index_dir: Path = INDEX_DIR.parent / "index_no_ast",
     budgets: List[int] = TOKEN_BUDGETS,
+    setting: str = "leaky",
+    questions: str = "all",
+    sections: Tuple[str, ...] = EXPERIMENT_SECTIONS,
+    limit: int | None = None,
+    out_dir: Path = RESULTS_DIR,
 ) -> Dict[str, object]:
+    """HistoryQA (setting-independent) and Localization (leaky or as-of) across budgets.
+
+    Files: historyqa_raw.jsonl, localization_raw{sfx}.jsonl, experiment_summary{sfx}{sections}.json
+    with sfx = '' for (leaky, all) and e.g. '_asof_answerable' otherwise.
+    """
     ensure_dirs()
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    hqa = load_jsonl(BENCHMARK_DIR / "historyqa_eval.jsonl")
-    loc = load_jsonl(BENCHMARK_DIR / "localization.jsonl")
+    hqa = load_jsonl(BENCHMARK_DIR / "historyqa_eval.jsonl")[:limit] if "historyqa" in sections else []
+    loc = (
+        prepare_commit_questions(load_jsonl(BENCHMARK_DIR / "localization.jsonl"), index_dir, setting, questions, limit)
+        if "localization" in sections
+        else []
+    )
 
-    systems = build_systems(index_dir, no_ast_index_dir)
+    systems, sys_dirs = build_systems_with_dirs(index_dir, no_ast_index_dir)
+    sfx = result_suffix(setting, questions)
 
-    hqa_jsonl = RESULTS_DIR / "historyqa_raw.jsonl"
-    loc_jsonl = RESULTS_DIR / "localization_raw.jsonl"
+    hqa_jsonl = out_dir / "historyqa_raw.jsonl"
+    loc_jsonl = out_dir / f"localization_raw{sfx}.jsonl"
     summary: Dict[str, object] = {
         "budgets": budgets,
+        "sections": list(sections),
+        "localization_setting": setting,
+        "localization_questions": questions,
         "historyqa_n": len(hqa),
         "localization_n": len(loc),
         "historyqa": {},
@@ -274,73 +314,82 @@ def run_all(
         "localization": {},
     }
 
-    with hqa_jsonl.open("w", encoding="utf-8") as fh_hqa:
-        for sys_name, fn in systems.items():
-            summary["historyqa"][sys_name] = {}
-            summary["historyqa_by_type"][sys_name] = {}
-            for b in budgets:
-                rows = []
-                for q in hqa:
-                    resp = fn(str(q["question"]), b, str(q["repo"]))
-                    sc = score_historyqa_item(q, resp)
-                    sc["system"] = sys_name
-                    sc["budget"] = b
-                    rows.append(sc)
-                    fh_hqa.write(json.dumps(sc) + "\n")
+    if "historyqa" in sections:
+        with hqa_jsonl.open("w", encoding="utf-8") as fh_hqa:
+            for sys_name, fn in systems.items():
+                summary["historyqa"][sys_name] = {}
+                summary["historyqa_by_type"][sys_name] = {}
+                for b in budgets:
+                    rows = []
+                    for q in hqa:
+                        resp = fn(str(q["question"]), b, str(q["repo"]))
+                        sc = score_historyqa_item(q, resp)
+                        sc["system"] = sys_name
+                        sc["budget"] = b
+                        rows.append(sc)
+                        fh_hqa.write(json.dumps(sc) + "\n")
 
-                summary["historyqa"][sys_name][str(b)] = {
-                    "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
-                    "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
-                    "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
-                    "mrr": bootstrap_ci([r["mrr"] for r in rows]),
-                    "exact_version": bootstrap_ci([r["exact_version"] for r in rows]),
-                    "ver_precision": bootstrap_ci([r["ver_precision"] for r in rows]),
-                    "ver_f1": bootstrap_ci([r["ver_f1"] for r in rows]),
-                    "answer_correct": bootstrap_ci([r["answer_correct"] for r in rows]),
-                    "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
-                    "latency_ms": bootstrap_ci([float(r["latency_ms"]) for r in rows]),
-                }
-                if b == 2000:
-                    by_t: Dict[str, Dict[str, object]] = {}
-                    for qt in ("version_at_commit", "param_added_commit", "version_diff", "why_changed"):
-                        sub = [r for r in rows if r["type"] == qt]
-                        by_t[qt] = {
-                            "n": len(sub),
-                            "exact_version": bootstrap_ci([r["exact_version"] for r in sub]),
-                            "answer_correct": bootstrap_ci([r["answer_correct"] for r in sub]),
-                            "mrr": bootstrap_ci([r["mrr"] for r in sub]),
-                        }
-                    summary["historyqa_by_type"][sys_name] = by_t
-            print(f"[HistoryQA] {sys_name} @2k exact_ver={summary['historyqa'][sys_name]['2000']['exact_version']['mean']:.3f} ans={summary['historyqa'][sys_name]['2000']['answer_correct']['mean']:.3f}")
+                    summary["historyqa"][sys_name][str(b)] = {
+                        "n": len(rows),
+                        "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
+                        "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
+                        "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
+                        "mrr": bootstrap_ci([r["mrr"] for r in rows]),
+                        "exact_version": bootstrap_ci([r["exact_version"] for r in rows]),
+                        "ver_precision": bootstrap_ci([r["ver_precision"] for r in rows]),
+                        "ver_f1": bootstrap_ci([r["ver_f1"] for r in rows]),
+                        "answer_correct": bootstrap_ci([r["answer_correct"] for r in rows]),
+                        "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
+                        "latency_ms": bootstrap_ci([float(r["latency_ms"]) for r in rows]),
+                    }
+                    if b == 2000:
+                        by_t: Dict[str, Dict[str, object]] = {}
+                        for qt in ("version_at_commit", "param_added_commit", "version_diff", "why_changed"):
+                            sub = [r for r in rows if r["type"] == qt]
+                            by_t[qt] = {
+                                "n": len(sub),
+                                "exact_version": bootstrap_ci([r["exact_version"] for r in sub]),
+                                "answer_correct": bootstrap_ci([r["answer_correct"] for r in sub]),
+                                "mrr": bootstrap_ci([r["mrr"] for r in sub]),
+                            }
+                        summary["historyqa_by_type"][sys_name] = by_t
+                b_show = "2000" if "2000" in summary["historyqa"][sys_name] else str(budgets[0])
+                print(f"[HistoryQA] {sys_name} @{b_show} exact_ver={summary['historyqa'][sys_name][b_show]['exact_version']['mean']:.3f} ans={summary['historyqa'][sys_name][b_show]['answer_correct']['mean']:.3f}")
 
-    # Evaluate localization at primary budget 2000 + 4000 (and all budgets for VersionRAG vs baselines)
-    with loc_jsonl.open("w", encoding="utf-8") as fh_loc:
-        for sys_name, fn in systems.items():
-            summary["localization"][sys_name] = {}
-            for b in (500, 1000, 2000, 4000):
-                rows = []
-                for q in loc:
-                    resp = fn(str(q["question"]), b, str(q["repo"]))
-                    sc = score_localization_item(q, resp)
-                    sc["system"] = sys_name
-                    sc["budget"] = b
-                    rows.append(sc)
-                    fh_loc.write(json.dumps(sc) + "\n")
-                summary["localization"][sys_name][str(b)] = {
-                    "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
-                    "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
-                    "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
-                    "mrr": bootstrap_ci([r["mrr"] for r in rows]),
-                    "file_recall": bootstrap_ci([r["file_recall"] for r in rows]),
-                    "file_precision": bootstrap_ci([r["file_precision"] for r in rows]),
-                    "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
-                    "latency_ms": bootstrap_ci([float(r["latency_ms"]) for r in rows]),
-                }
-            print(f"[Localization] {sys_name} @2k sym_recall={summary['localization'][sys_name]['2000']['sym_recall']['mean']:.3f} mrr={summary['localization'][sys_name]['2000']['mrr']['mean']:.3f}")
+    # Localization at 500/1000/2000/4000 in the requested setting
+    loc_budgets = [b for b in (500, 1000, 2000, 4000) if b in budgets] or [500, 1000, 2000, 4000]
+    if "localization" in sections:
+        with loc_jsonl.open("w", encoding="utf-8") as fh_loc:
+            for sys_name, fn in systems.items():
+                summary["localization"][sys_name] = {}
+                for b in loc_budgets:
+                    rows = []
+                    for q in loc:
+                        resp = fn(str(q["question"]), b, str(q["repo"]), as_of_commit(q, setting))
+                        audited(resp, q, setting, sys_dirs[sys_name], sys_name)
+                        sc = score_localization_item(q, resp)
+                        sc.update({"system": sys_name, "budget": b, "setting": setting, "n_gt": q["n_gt"], "n_gt_pre": q["n_gt_pre"], "answerable_asof": q["answerable_asof"]})
+                        rows.append(sc)
+                        fh_loc.write(json.dumps(sc) + "\n")
+                    summary["localization"][sys_name][str(b)] = {
+                        "n": len(rows),
+                        "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
+                        "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
+                        "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
+                        "mrr": bootstrap_ci([r["mrr"] for r in rows]),
+                        "file_recall": bootstrap_ci([r["file_recall"] for r in rows]),
+                        "file_precision": bootstrap_ci([r["file_precision"] for r in rows]),
+                        "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
+                        "latency_ms": bootstrap_ci([float(r["latency_ms"]) for r in rows]),
+                    }
+                b_show = "2000" if "2000" in summary["localization"][sys_name] else str(loc_budgets[0])
+                print(f"[Localization:{setting}/{questions} n={len(loc)}] {sys_name} @{b_show} sym_recall={summary['localization'][sys_name][b_show]['sym_recall']['mean']:.3f} mrr={summary['localization'][sys_name][b_show]['mrr']['mean']:.3f}")
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
     summary["environment"] = runtime_env()
-    (RESULTS_DIR / "experiment_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    out_path = out_dir / f"experiment_summary{sfx}{sections_tag(sections, EXPERIMENT_SECTIONS)}.json"
+    out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary["summary_path"] = str(out_path)
     return summary
 
 
@@ -348,9 +397,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run VersionRAG experiments")
     parser.add_argument("--index-dir", type=Path, default=INDEX_DIR)
     parser.add_argument("--no-ast-dir", type=Path, default=INDEX_DIR.parent / "index_no_ast")
+    add_eval_args(parser, EXPERIMENT_SECTIONS)
     args = parser.parse_args()
-    res = run_all(index_dir=args.index_dir, no_ast_index_dir=args.no_ast_dir)
-    print(f"Experiments completed in {res['elapsed_sec']}s -> {RESULTS_DIR / 'experiment_summary.json'}")
+    res = run_all(
+        index_dir=args.index_dir,
+        no_ast_index_dir=args.no_ast_dir,
+        setting=args.setting,
+        questions=args.questions,
+        sections=tuple(args.sections),
+        limit=args.limit,
+        out_dir=args.out_dir,
+    )
+    print(f"Experiments completed in {res['elapsed_sec']}s -> {res['summary_path']}")
 
 
 if __name__ == "__main__":
