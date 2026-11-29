@@ -10,7 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List
 
-from src.config import INDEX_DIR, RESULTS_DIR, ensure_dirs
+from src.config import FREE_FALLBACK_MODELS, INDEX_DIR, RANDOM_SEED, RESULTS_DIR, ensure_dirs
 from src.eval.baselines import FullFileGrepBaseline
 from src.eval.run_experiments import bootstrap_ci, load_jsonl
 from src.graph.graph_retriever import ChronoGraphRetriever
@@ -46,12 +46,45 @@ def format_hint_for_question(question: str) -> str:
     return "Output format: concise factual answer from Context (or INSUFFICIENT_CONTEXT)."
 
 
+QTYPES = ("version_at_commit", "param_added_commit", "version_diff", "why_changed")
+
+# Judge candidates per provider; the first one that differs from the answerer is the default judge.
+JUDGE_CANDIDATES = {
+    "ollama": ["qwen3:4b", "gemma3:4b", "gemma4:e4b", "qwen2.5-coder:3b"],
+    "opencode": list(FREE_FALLBACK_MODELS),
+    "anthropic": ["claude-sonnet-5-5", "claude-haiku-5-5"],
+}
+
+DEFAULT_SYSTEMS = ["full_file_grep", "dense_snapshot", "versionrag_flat", "chronographrag"]
+
+
+def default_judge_model(provider: str, answerer: str) -> str:
+    for cand in JUDGE_CANDIDATES.get(provider, []):
+        if cand != answerer:
+            return cand
+    raise ValueError(f"No default judge for provider {provider!r} that differs from answerer {answerer!r}; pass --judge-model")
+
+
+def resolve_judge(provider: str, answerer: str, judge_model: str | None, allow_same_judge: bool = False) -> str:
+    """Judge defaults to a model DIFFERENT from the answerer (self-judging inflates scores)."""
+    judge = judge_model or default_judge_model(provider, answerer)
+    if judge == answerer and not allow_same_judge:
+        raise ValueError(f"Judge model {judge!r} equals the answerer; pass --allow-same-judge to do this deliberately")
+    return judge
+
+
 def stratified_subset(rows: List[Dict[str, object]], per_type: int = 10) -> List[Dict[str, object]]:
+    """First `per_type` questions of each HistoryQA type (per_type=10 -> N=40). Raises if a type has fewer."""
+    if per_type < 1:
+        raise ValueError("per_type must be >= 1")
     by_t: Dict[str, List[Dict[str, object]]] = defaultdict(list)
     for r in rows:
         by_t[str(r["type"])].append(r)
+    short = {qt: len(by_t[qt]) for qt in QTYPES if len(by_t[qt]) < per_type}
+    if short:
+        raise ValueError(f"per_type={per_type} exceeds available questions per type: {short}")
     out: List[Dict[str, object]] = []
-    for qt in ("version_at_commit", "param_added_commit", "version_diff", "why_changed"):
+    for qt in QTYPES:
         out.extend(by_t[qt][:per_type])
     return out
 
@@ -138,11 +171,23 @@ def run_llm_eval(
     budget: int = 2000,
     eval_sys: List[str] | None = None,
     out_stem: str = "llm_eval",
+    judge_provider: str | None = None,
+    temperature: float = 0.0,
+    seed: int | None = RANDOM_SEED,
+    allow_same_judge: bool = False,
+    limit: int | None = None,
+    out_dir: Path = RESULTS_DIR,
 ) -> Dict[str, object]:
     ensure_dirs()
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
+    j_provider = judge_provider or provider
+    j_model = resolve_judge(j_provider, model, judge_model, allow_same_judge)
     hqa = load_jsonl(INDEX_DIR.parent / "benchmarks" / "historyqa_eval.jsonl")
     subset = stratified_subset(hqa, per_type=per_type)
+    if limit:
+        subset = subset[:limit]
     chrono = ChronoGraphRetriever(index_dir=INDEX_DIR, use_cache=False, use_dual_state=False)
     shared_emb = chrono._get_embedder()
     full_file = FullFileGrepBaseline(index_dir=INDEX_DIR)
@@ -153,24 +198,42 @@ def run_llm_eval(
         retrieval_mode="dense",
         shared_embedder=shared_emb,
     )
+    vrag_flat = VersionRAGRetriever(
+        index_dir=INDEX_DIR,
+        use_router=True,
+        use_lineage=True,
+        retrieval_mode="hybrid",
+        shared_embedder=shared_emb,
+    )
     systems = {
         "full_file_grep": lambda q, b, r: full_file.search(q, budget=b, repo=r).to_dict(),
         "dense_snapshot": lambda q, b, r: dense_head.search(q, budget=b, mode="CURRENT", repo=r).to_dict(),
+        # same configuration and call as versionrag_flat in run_chronograph_eval's HistoryQA / SHA-free parts
+        "versionrag_flat": lambda q, b, r: vrag_flat.search(q, budget=b, repo=r).to_dict(),
         "chronographrag": lambda q, b, r: chrono.search(q, budget=b, repo=r, state="committed").to_dict(),
     }
     if eval_sys is None:
-        eval_sys = ["full_file_grep", "dense_snapshot", "chronographrag"]
+        eval_sys = list(DEFAULT_SYSTEMS)
+    unknown = [s for s in eval_sys if s not in systems]
+    if unknown:
+        raise ValueError(f"Unknown systems {unknown}; choose from {list(systems)}")
 
-    j_model = judge_model or ("qwen3:4b" if provider == "ollama" else model)
-    llm = CachedLLMClient(provider=provider, model=model)
-    judge_llm = llm if j_model == model else CachedLLMClient(provider=provider, model=j_model)
-    raw_path = RESULTS_DIR / f"{out_stem}_raw.jsonl"
+    llm = CachedLLMClient(provider=provider, model=model, temperature=temperature, seed=seed)
+    judge_llm = CachedLLMClient(provider=j_provider, model=j_model, temperature=temperature, seed=seed)
+    raw_path = out_dir / f"{out_stem}_raw.jsonl"
     summary: Dict[str, object] = {
         "provider": provider,
         "model": model,
         "judge_model": j_model,
+        "answerer": {"provider": provider, "model": model},
+        "judge": {"provider": j_provider, "model": j_model, "same_as_answerer": (j_provider, j_model) == (provider, model)},
+        "temperature": temperature,
+        "seed": seed,
+        "per_type": per_type,
         "budget": budget,
         "n_questions": len(subset),
+        "qids": [q["qid"] for q in subset],
+        "systems_evaluated": list(eval_sys),
         "systems": {},
     }
 
@@ -193,6 +256,8 @@ def run_llm_eval(
                     "repo": q["repo"],
                     "system": sys_name,
                     "budget": budget,
+                    "answerer": model,
+                    "judge": j_model,
                     "tokens_sent": resp.get("tokens_used", 0),
                     "llm_tokens_in": llm_resp.tokens_in,
                     "llm_tokens_out": llm_resp.tokens_out,
@@ -207,6 +272,7 @@ def run_llm_eval(
                     print(f"  [{sys_name}] {idx}/{len(subset)} det={sum(r['det_correct'] for r in rows)/len(rows):.2f} judge={sum(r['judge_correct'] for r in rows)/len(rows):.2f}", flush=True)
 
             summary["systems"][sys_name] = {
+                "n": len(rows),
                 "det_correct": bootstrap_ci([r["det_correct"] for r in rows]),
                 "judge_correct": bootstrap_ci([r["judge_correct"] for r in rows]),
                 "tokens_sent": bootstrap_ci([float(r["tokens_sent"]) for r in rows]),
@@ -215,7 +281,7 @@ def run_llm_eval(
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
     summary["environment"] = runtime_env()
-    (RESULTS_DIR / f"{out_stem}_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (out_dir / f"{out_stem}_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 
 
@@ -223,10 +289,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run end-to-end LLM evaluation")
     parser.add_argument("--provider", default="ollama")
     parser.add_argument("--model", default="qwen3:4b")
-    parser.add_argument("--judge-model", default=None)
-    parser.add_argument("--per-type", type=int, default=5)
+    parser.add_argument("--judge-model", default=None, help="Default: first JUDGE_CANDIDATES model that differs from --model")
+    parser.add_argument("--judge-provider", default=None, help="Default: same as --provider")
+    parser.add_argument("--allow-same-judge", action="store_true", help="Permit judge == answerer (not recommended)")
+    parser.add_argument("--per-type", type=int, default=5, help="Questions per HistoryQA type (10 -> N=40)")
     parser.add_argument("--budget", type=int, default=2000)
-    parser.add_argument("--systems", nargs="+", default=["full_file_grep", "dense_snapshot", "chronographrag"])
+    parser.add_argument("--systems", nargs="+", default=list(DEFAULT_SYSTEMS))
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--seed", type=int, default=RANDOM_SEED)
+    parser.add_argument("--limit", type=int, default=None, help="Use only the first N questions (sanity runs)")
+    parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR)
     parser.add_argument("--out-stem", default="llm_eval")
     args = parser.parse_args()
     res = run_llm_eval(
@@ -237,6 +309,12 @@ def main() -> None:
         budget=args.budget,
         eval_sys=args.systems,
         out_stem=args.out_stem,
+        judge_provider=args.judge_provider,
+        temperature=args.temperature,
+        seed=args.seed,
+        allow_same_judge=args.allow_same_judge,
+        limit=args.limit,
+        out_dir=args.out_dir,
     )
     print(json.dumps(res, indent=2))
 
