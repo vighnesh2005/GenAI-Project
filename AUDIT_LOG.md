@@ -139,3 +139,6 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 70 | `parse_judge_verdict()`: strip `<think>…</think>` (unterminated `<think>` drops the rest), ignore ``` fences, strict string booleans, last JSON object / last regex hit wins, None if no verdict; `judge_with_llm_detail()` returns (score, parsed, raw); raw rows record `judge_parsed`, `judge_raw[:200]`; summary `judge_unparsed`; new `tests/test_judge_live.py`; 13 parser cases in `tests/test_llm_eval_harness.py` | — | — |
 | 71 | `python -m tests.test_llm_eval_harness` | ~10s | **PASS 5/5** (incl. parser cases) |
 | 72 | `python -m tests.test_judge_live` (qwen3:14b, temp cache) | 6s | **PASS**: 3 correct accepted, 3 wrong rejected, all replies parsed |
+| 73 | scratchpad: alternate 3+3 tiny calls between answerer and judge via `/api/chat` | ~90s | qwen3:4b + qwen3:14b both resident (3.2 + 9.7 GB): 0.1 s/call. **gemma4:e4b + qwen3:14b do not fit together: 3.4–4.1 s per call (model swap)** ≈ 20 min overhead over 320 calls |
+| 74 | `run_llm_eval.py`: Phase A all answers, Phase B all judgements (same prompts/calls, no per-question swap); summary computed from the raw file (RawWriter/read_raw), adds `judge_det_agreement` | — | — |
+| 75 | `python -m tests.test_llm_eval_harness` | ~10s | **PASS 5/5** |
