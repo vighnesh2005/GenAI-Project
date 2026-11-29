@@ -21,6 +21,7 @@ from src.eval.run_experiments import (
 from src.eval.run_nosha_eval import strip_shas
 from src.graph.graph_retriever import ChronoGraphRetriever
 from src.retriever.search import VersionRAGRetriever
+from src.runtime_env import runtime_env
 
 
 def score_coupling_item(q: Dict[str, object], resp_dict: Dict[str, object]) -> Dict[str, float]:
@@ -226,6 +227,7 @@ def main() -> None:
     print(f"[HotCache] cold={summary['hot_cache']['cold_latency_ms']['mean']:.1f}ms warm={summary['hot_cache']['warm_latency_ms']['mean']:.2f}ms hit_rate={c_stats['overall_hit_rate']}", flush=True)
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
+    summary["environment"] = runtime_env()
     (RESULTS_DIR / "chronograph_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Done in {summary['elapsed_sec']}s -> results/chronograph_summary.json")
 

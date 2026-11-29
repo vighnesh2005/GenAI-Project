@@ -23,6 +23,7 @@ from src.eval.baselines import FullFileGrepBaseline, GrepSlidingWindowBaseline
 from src.indexer.ast_chunker import normalize_code
 from src.indexer.git_indexer import tokenize_code
 from src.retriever.search import VersionRAGRetriever
+from src.runtime_env import runtime_env
 
 
 def load_jsonl(path: Path) -> List[Dict[str, object]]:
@@ -338,6 +339,7 @@ def run_all(
             print(f"[Localization] {sys_name} @2k sym_recall={summary['localization'][sys_name]['2000']['sym_recall']['mean']:.3f} mrr={summary['localization'][sys_name]['2000']['mrr']['mean']:.3f}")
 
     summary["elapsed_sec"] = round(time.perf_counter() - t0, 2)
+    summary["environment"] = runtime_env()
     (RESULTS_DIR / "experiment_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 

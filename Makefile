@@ -31,6 +31,7 @@ paper:
 	cd paper && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex && bibtex GenAI_IIITDM2026 && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex
 
 test:
+	$(PYTHON) -m tests.test_reproducibility
 	$(PYTHON) -m tests.test_dual_state_and_cache
 	$(PYTHON) -m tests.smoke_test
 

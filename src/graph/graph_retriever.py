@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sentence_transformers import CrossEncoder
 
-from src.config import EMBEDDING_MODEL, INDEX_DIR
+from src.config import EMBEDDING_MODEL, INDEX_DIR, load_cross_encoder
 from src.graph.dual_state import DualStateManager
 from src.graph.graph_builder import Graph4DBuilder
 from src.graph.hot_cache import HotChunkCache
@@ -122,12 +122,7 @@ class ChronoGraphRetriever(VersionRAGRetriever):
 
     def _get_reranker(self) -> CrossEncoder:
         if self._reranker is None:
-            try:
-                self._reranker = CrossEncoder(
-                    self.reranker_model_name, device="cpu", local_files_only=True
-                )
-            except Exception:
-                self._reranker = CrossEncoder(self.reranker_model_name, device="cpu")
+            self._reranker = load_cross_encoder(self.reranker_model_name)
         return self._reranker
 
     def _read_surrounding_context(
