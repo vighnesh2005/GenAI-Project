@@ -27,7 +27,13 @@ from src.eval.run_experiments import (
     score_historyqa_item,
     score_localization_item,
 )
+from src.eval.raw_results import RawWriter, ci_block, read_raw, summarize_by_system_budget
 from src.eval.run_nosha_eval import strip_shas
+
+HQA_METRICS = ("sym_recall", "sym_precision", "sym_f1", "mrr", "exact_version", "ver_precision", "ver_f1", "answer_correct", "tokens_used", "latency_ms")
+NOSHA_METRICS = ("sym_recall", "sym_precision", "sym_f1", "exact_version", "ver_precision", "answer_correct")
+LOC_METRICS = ("sym_recall", "sym_precision", "sym_f1", "mrr", "file_recall", "file_precision", "tokens_used")
+CPL_METRICS = ("cluster_recall", "cluster_precision", "cluster_f1", "file_precision", "full_cluster_hit", "tokens_used", "gt_full_tokens", "token_savings_pct")
 from src.graph.graph_retriever import ChronoGraphRetriever
 from src.retriever.search import VersionRAGRetriever
 from src.runtime_env import runtime_env
@@ -118,11 +124,20 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
     chrono_no_temp = ChronoGraphRetriever(index_dir=INDEX_DIR, use_temporal_4d=False, use_cache=False, use_dual_state=False, shared_embedder=emb, shared_reranker=rerank)
     chrono_no_hier = ChronoGraphRetriever(index_dir=INDEX_DIR, use_hierarchical_pruning=False, use_two_stage_hier=False, use_cache=False, use_dual_state=False, shared_embedder=emb, shared_reranker=rerank)
 
+    sfx = result_suffix(setting, questions)
+    raw_paths = {
+        "historyqa": out_dir / "chronograph_historyqa_raw.jsonl",
+        "nosha": out_dir / "chronograph_nosha_raw.jsonl",
+        "localization": out_dir / f"chronograph_localization_raw{sfx}.jsonl",
+        "coupling": out_dir / f"chronograph_coupling_raw{sfx}.jsonl",
+        "hot_cache": out_dir / "chronograph_hotcache_raw.jsonl",
+    }
     summary: Dict[str, object] = {
         "sections": list(sections),
         "commit_setting": setting,
         "commit_questions": questions,
         "n": {"historyqa": len(hqa), "nosha": len(nosha), "localization": len(loc), "coupling": len(cpl)},
+        "raw_files": {k: str(v) for k, v in raw_paths.items() if k in sections},
         "historyqa": {},
         "historyqa_by_type_2k": {},
         "nosha_2k": {},
@@ -131,56 +146,51 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
         "hot_cache": {},
     }
 
-    # 1. HistoryQA across all 5 budgets for ChronoGraphRAG
-    if "historyqa" in sections:
-        summary["historyqa"]["chronographrag"] = {}
-        for b in TOKEN_BUDGETS:
-            rows = [score_historyqa_item(q, chrono.search(str(q["question"]), budget=b, repo=str(q["repo"]), state="committed").to_dict()) for q in hqa]
-            summary["historyqa"]["chronographrag"][str(b)] = {
-                "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
-                "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
-                "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
-                "mrr": bootstrap_ci([r["mrr"] for r in rows]),
-                "exact_version": bootstrap_ci([r["exact_version"] for r in rows]),
-                "ver_precision": bootstrap_ci([r["ver_precision"] for r in rows]),
-                "ver_f1": bootstrap_ci([r["ver_f1"] for r in rows]),
-                "answer_correct": bootstrap_ci([r["answer_correct"] for r in rows]),
-                "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
-                "latency_ms": bootstrap_ci([float(r["latency_ms"]) for r in rows]),
+    def commit_row(sc: Dict[str, object], q: Dict[str, object], sname: str, b: int) -> Dict[str, object]:
+        sc.update(
+            {
+                "qid": q["qid"],
+                "repo": q["repo"],
+                "system": sname,
+                "budget": b,
+                "setting": setting,
+                "n_gt": q["n_gt"],
+                "n_gt_pre": q["n_gt_pre"],
+                "answerable_asof": q["answerable_asof"],
             }
-            if b == 2000:
-                for qt in ("version_at_commit", "param_added_commit", "version_diff", "why_changed"):
-                    sub = [r for r in rows if r["type"] == qt]
-                    summary["historyqa_by_type_2k"][qt] = {
-                        "exact_version": bootstrap_ci([r["exact_version"] for r in sub]),
-                        "answer_correct": bootstrap_ci([r["answer_correct"] for r in sub]),
-                        "mrr": bootstrap_ci([r["mrr"] for r in sub]),
-                    }
-            print(f"[Chrono HQA @{b}] exact={summary['historyqa']['chronographrag'][str(b)]['exact_version']['mean']:.3f} ans={summary['historyqa']['chronographrag'][str(b)]['answer_correct']['mean']:.3f}", flush=True)
+        )
+        return sc
 
-    # 2. SHA-Free @2k for ChronoGraphRAG & VersionRAG
+    # 1. HistoryQA across all 5 budgets for ChronoGraphRAG  (raw -> summary)
+    if "historyqa" in sections:
+        with RawWriter(raw_paths["historyqa"]) as raw:
+            for b in TOKEN_BUDGETS:
+                for q in hqa:
+                    sc = score_historyqa_item(q, chrono.search(str(q["question"]), budget=b, repo=str(q["repo"]), state="committed").to_dict())
+                    raw.write({**sc, "system": "chronographrag", "budget": b})
+        rows = read_raw(raw_paths["historyqa"])
+        summary["historyqa"] = summarize_by_system_budget(rows, HQA_METRICS)
+        rows_2k = [r for r in rows if int(r["budget"]) == 2000]
+        for qt in ("version_at_commit", "param_added_commit", "version_diff", "why_changed"):
+            summary["historyqa_by_type_2k"][qt] = ci_block([r for r in rows_2k if r["type"] == qt], ("exact_version", "answer_correct", "mrr"))
+        for b, blk in summary["historyqa"]["chronographrag"].items():
+            print(f"[Chrono HQA @{b} n={blk['n']}] exact={blk['exact_version']['mean']:.3f} ans={blk['answer_correct']['mean']:.3f}", flush=True)
+
+    # 2. SHA-Free @2k for ChronoGraphRAG & VersionRAG  (raw -> summary)
     if "nosha" in sections:
-        nosha_rows = [score_historyqa_item(q, chrono.search(str(q["question"]), budget=2000, repo=str(q["repo"]), state="committed").to_dict()) for q in nosha]
-        nosha_vrag = [score_historyqa_item(q, vrag_flat.search(str(q["question"]), budget=2000, repo=str(q["repo"])).to_dict()) for q in nosha]
-        summary["nosha_2k"]["chronographrag"] = {
-            "sym_recall": bootstrap_ci([r["sym_recall"] for r in nosha_rows]),
-            "sym_precision": bootstrap_ci([r["sym_precision"] for r in nosha_rows]),
-            "sym_f1": bootstrap_ci([r["sym_f1"] for r in nosha_rows]),
-            "exact_version": bootstrap_ci([r["exact_version"] for r in nosha_rows]),
-            "ver_precision": bootstrap_ci([r["ver_precision"] for r in nosha_rows]),
-            "answer_correct": bootstrap_ci([r["answer_correct"] for r in nosha_rows]),
+        nosha_systems = {
+            "chronographrag": lambda q: chrono.search(str(q["question"]), budget=2000, repo=str(q["repo"]), state="committed").to_dict(),
+            "versionrag_flat": lambda q: vrag_flat.search(str(q["question"]), budget=2000, repo=str(q["repo"])).to_dict(),
         }
-        summary["nosha_2k"]["versionrag_flat"] = {
-            "sym_recall": bootstrap_ci([r["sym_recall"] for r in nosha_vrag]),
-            "sym_precision": bootstrap_ci([r["sym_precision"] for r in nosha_vrag]),
-            "sym_f1": bootstrap_ci([r["sym_f1"] for r in nosha_vrag]),
-            "exact_version": bootstrap_ci([r["exact_version"] for r in nosha_vrag]),
-            "ver_precision": bootstrap_ci([r["ver_precision"] for r in nosha_vrag]),
-            "answer_correct": bootstrap_ci([r["answer_correct"] for r in nosha_vrag]),
-        }
+        with RawWriter(raw_paths["nosha"]) as raw:
+            for sname, fn in nosha_systems.items():
+                for q in nosha:
+                    raw.write({**score_historyqa_item(q, fn(q)), "system": sname, "budget": 2000, "question": q["question"]})
+        by_sys = summarize_by_system_budget(read_raw(raw_paths["nosha"]), NOSHA_METRICS)
+        summary["nosha_2k"] = {s: blk["2000"] for s, blk in by_sys.items()}
         print(f"[Chrono SHA-Free @2k] {summary['nosha_2k']['chronographrag']}", flush=True)
 
-    # 3. Localization with clean Two-Stage Hier vs Flat-Graph vs MS-MARCO separation
+    # 3. Localization with clean Two-Stage Hier vs Flat-Graph vs MS-MARCO separation  (raw -> summary)
     if "localization" in sections:
         loc_systems: Dict[str, Callable[..., Dict[str, object]]] = {
             "repo_map_pagerank": lambda q, b, r, c=None: repo_map.search(q, budget=b, repo=r, as_of=c).to_dict(),
@@ -193,23 +203,18 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
             "chrono_no_hier": lambda q, b, r, c=None: chrono_no_hier.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
             "chronographrag": lambda q, b, r, c=None: chrono.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
         }
-        for sname, fn in loc_systems.items():
-            summary["localization"][sname] = {}
-            for b in (500, 1000, 2000, 4000):
-                rows = [score_localization_item(q, audited(fn(str(q["question"]), b, str(q["repo"]), as_of_commit(q, setting)), q, setting, INDEX_DIR, sname)) for q in loc]
-                summary["localization"][sname][str(b)] = {
-                    "sym_recall": bootstrap_ci([r["sym_recall"] for r in rows]),
-                    "sym_precision": bootstrap_ci([r["sym_precision"] for r in rows]),
-                    "sym_f1": bootstrap_ci([r["sym_f1"] for r in rows]),
-                    "mrr": bootstrap_ci([r["mrr"] for r in rows]),
-                    "file_recall": bootstrap_ci([r["file_recall"] for r in rows]),
-                    "file_precision": bootstrap_ci([r["file_precision"] for r in rows]),
-                    "tokens_used": bootstrap_ci([float(r["tokens_used"]) for r in rows]),
-                }
-            l2 = summary["localization"][sname]["2000"]
-            print(f"[Loc @2k] {sname}: sym_rec={l2['sym_recall']['mean']:.3f} sym_prec={l2['sym_precision']['mean']:.3f} f1={l2['sym_f1']['mean']:.3f} mrr={l2['mrr']['mean']:.3f} file={l2['file_recall']['mean']:.3f}", flush=True)
+        with RawWriter(raw_paths["localization"]) as raw:
+            for sname, fn in loc_systems.items():
+                for b in (500, 1000, 2000, 4000):
+                    for q in loc:
+                        resp = audited(fn(str(q["question"]), b, str(q["repo"]), as_of_commit(q, setting)), q, setting, INDEX_DIR, sname)
+                        raw.write(commit_row(score_localization_item(q, resp), q, sname, b))
+        summary["localization"] = summarize_by_system_budget(read_raw(raw_paths["localization"]), LOC_METRICS)
+        for sname, by_b in summary["localization"].items():
+            l2 = by_b["2000"]
+            print(f"[Loc @2k {setting}/{questions} n={l2['n']}] {sname}: sym_rec={l2['sym_recall']['mean']:.3f} sym_prec={l2['sym_precision']['mean']:.3f} f1={l2['sym_f1']['mean']:.3f} mrr={l2['mrr']['mean']:.3f} file={l2['file_recall']['mean']:.3f}", flush=True)
 
-    # 4. Multi-Function Agent Coupling Benchmark @ 2000 & 4000
+    # 4. Multi-Function Agent Coupling Benchmark @ 2000 & 4000  (raw -> summary)
     if "coupling" in sections:
         cpl_systems: Dict[str, Callable[..., Dict[str, object]]] = {
             "full_file_grep": lambda q, b, r, c=None: full_file.search(q, budget=b, repo=r, as_of=c).to_dict(),
@@ -220,40 +225,48 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
             "chrono_msmarco": lambda q, b, r, c=None: chrono_msmarco.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
             "chronographrag": lambda q, b, r, c=None: chrono.search(q, budget=b, mode="CURRENT", repo=r, state="committed", as_of=c).to_dict(),
         }
-        for sname, fn in cpl_systems.items():
-            summary["coupling"][sname] = {}
-            for b in (2000, 4000):
-                rows = [score_coupling_item(q, audited(fn(str(q["question"]), b, str(q["repo"]), as_of_commit(q, setting)), q, setting, INDEX_DIR, sname)) for q in cpl]
-                summary["coupling"][sname][str(b)] = {
-                    "cluster_recall": bootstrap_ci([r["cluster_recall"] for r in rows]),
-                    "cluster_precision": bootstrap_ci([r["cluster_precision"] for r in rows]),
-                    "cluster_f1": bootstrap_ci([r["cluster_f1"] for r in rows]),
-                    "file_precision": bootstrap_ci([r["file_precision"] for r in rows]),
-                    "full_cluster_hit": bootstrap_ci([r["full_cluster_hit"] for r in rows]),
-                    "tokens_used": bootstrap_ci([r["tokens_used"] for r in rows]),
-                    "gt_full_tokens": bootstrap_ci([r["gt_full_tokens"] for r in rows]),
-                    "token_savings_pct": bootstrap_ci([r["token_savings_pct"] for r in rows]),
-                }
-            c2 = summary["coupling"][sname]["2000"]
-            print(f"[Coupling @2k] {sname}: cluster_rec={c2['cluster_recall']['mean']:.3f} full_hit={c2['full_cluster_hit']['mean']:.3f} save={c2['token_savings_pct']['mean']*100:.1f}%", flush=True)
+        with RawWriter(raw_paths["coupling"]) as raw:
+            for sname, fn in cpl_systems.items():
+                for b in (2000, 4000):
+                    for q in cpl:
+                        resp = audited(fn(str(q["question"]), b, str(q["repo"]), as_of_commit(q, setting)), q, setting, INDEX_DIR, sname)
+                        raw.write(commit_row(score_coupling_item(q, resp), q, sname, b))
+        summary["coupling"] = summarize_by_system_budget(read_raw(raw_paths["coupling"]), CPL_METRICS)
+        for sname, by_b in summary["coupling"].items():
+            c2 = by_b["2000"]
+            print(f"[Coupling @2k {setting}/{questions} n={c2['n']}] {sname}: cluster_rec={c2['cluster_recall']['mean']:.3f} full_hit={c2['full_cluster_hit']['mean']:.3f} save={c2['token_savings_pct']['mean']*100:.1f}%", flush=True)
 
-    # 5. Hot-Chunk Cache multi-turn agent latency benchmark (20 queries x 3 turns)
+    # 5. Hot-Chunk Cache multi-turn agent latency benchmark (20 queries x 3 turns)  (raw -> summary)
     if "hot_cache" in sections:
         cached_chrono = ChronoGraphRetriever(index_dir=INDEX_DIR, use_cache=True, use_dual_state=True, shared_embedder=emb, shared_reranker=rerank)
-        cold_lat = []
-        warm_lat = []
-        for q in hqa[:20]:
-            r_cold = cached_chrono.search(str(q["question"]), budget=2000, repo=str(q["repo"]))
-            cold_lat.append(r_cold.latency_ms)
-        for _ in range(2):
-            for q in hqa[:20]:
-                r_warm = cached_chrono.search(str(q["question"]), budget=2000, repo=str(q["repo"]))
-                warm_lat.append(r_warm.latency_ms)
+        with RawWriter(raw_paths["hot_cache"]) as raw:
+            for turn in range(3):  # turn 0 = cold, turns 1-2 = warm repeats of the same 20 queries
+                for q in hqa[:20]:
+                    r = cached_chrono.search(str(q["question"]), budget=2000, repo=str(q["repo"]))
+                    raw.write(
+                        {
+                            "qid": q["qid"],
+                            "system": "chronographrag_cached",
+                            "budget": 2000,
+                            "turn": turn,
+                            "latency_ms": r.latency_ms,
+                            "cache_hit": "cache_hit" in r.route_reason,
+                            "tokens_used": r.tokens_used,
+                        }
+                    )
+        rows = read_raw(raw_paths["hot_cache"])
+        cold_lat = [float(r["latency_ms"]) for r in rows if int(r["turn"]) == 0]
+        warm_lat = [float(r["latency_ms"]) for r in rows if int(r["turn"]) > 0]
+        n_warm_turns = len({int(r["turn"]) for r in rows if int(r["turn"]) > 0}) or 1
         c_stats = cached_chrono.session_stats()["cache"]
         summary["hot_cache"] = {
+            "n_queries": len(cold_lat),
             "cold_latency_ms": bootstrap_ci(cold_lat),
             "warm_latency_ms": bootstrap_ci(warm_lat),
-            "speedup_x": round(sum(cold_lat) / max(0.01, sum(warm_lat) / 2.0), 2),
+            "speedup_x": round(sum(cold_lat) / max(0.01, sum(warm_lat) / float(n_warm_turns)), 2),
+            "query_cache_hit_rate": round(sum(1 for r in rows if r["cache_hit"]) / max(1, len(rows)), 4),
+            # Chunk/blob-level counters live inside the cache, not in per-query rows:
+            "cache_internal_stats": c_stats,
             **c_stats,
         }
         print(f"[HotCache] cold={summary['hot_cache']['cold_latency_ms']['mean']:.1f}ms warm={summary['hot_cache']['warm_latency_ms']['mean']:.2f}ms hit_rate={c_stats['overall_hit_rate']}", flush=True)
