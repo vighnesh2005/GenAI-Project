@@ -232,3 +232,14 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 113 | front matter: `[sigconf,authordraft]` → `[sigconf]` (drops the "Unpublished working draft" watermark and line numbers; the template's own comment names plain `sigconf` for final versions). `\setcopyright{none}`, `\settopmatter{printacmref=false, printfolios=true}`, permission footnote emptied, `\pagestyle{plain}` after `\maketitle` (otherwise acmart prints its sample "Conference'17, Washington, DC" header) | — | — |
 | 114 | `latexmk -pdf main.tex` | ~6s | 6 pages total; **References start on page 5 (right column, y≈163 pt)**; body = pages 1–5 top-right, about 4.6 pages. Without `\sloppy`, 10 overfull lines appeared (long `\texttt` identifiers in narrow columns): fixed with `\emergencystretch=1.5em` (third line-breaking pass only; no font, margin or vertical-space change) plus two rewordings. 0 overfull boxes |
 | 115 | `python -m tests.test_report_numbers` | 4s | PASS |
+
+## Phase 3b — Step 3: proofread and complete
+
+| # | Command | Runtime | Outcome |
+|---|---|---|---|
+| 116 | `grep -i "lorem\|TODO\|TITLE}\|Do Not Use\|textcolor\|Marks\|larst\|Author 1"` on main.tex | <1s | no template placeholder, instruction text or sample content left. Filled/removed list in report/TEMPLATE_NOTES.md ("Front matter") |
+| 117 | `aspell --lang=en_US --mode=tex list` on main.tex and tables_compact/*.tex (codespell not installed; nothing downloaded) | <1s | only names and technical terms flagged; fixed 2 British spellings (summarise→summarize, favour→favor) |
+| 118 | consistency edits | — | acronyms defined at first use (LLM, AST, MCP, RAG, RRF, MRR, CI, SHA, pp); "SWE-bench Lite" used consistently; sentence starting with a numeral reworded; "(n=45, n=43)" now says which n belongs to which task; abstract deltas carry their unit |
+| 119 | tone grep (`prove|decisive|confirms? necessity|outperform|clearly`) on main.tex + compact tables | <1s | none |
+| 120 | `pdftoppm -r 100` on all 6 pages, each read | — | no overflow or orphan headings; tables legible; references sorted (ACM numeric, alphabetical), 42 keys, no duplicates, all cited; repository URL present in §5.1. Bib fix: `{Condorcet}` capitalised in the Cormack title (Crossref had lower case) |
+| 121 | `latexmk`; `tests.test_report_numbers` | ~6s | 0 errors / undefined / overfull; PASS |

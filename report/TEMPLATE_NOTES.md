@@ -16,14 +16,16 @@ Unzipped untouched into `report/` (19 files). The report source is `report/main.
 | `sample-franklin.png`, `sampleteaser.pdf` | sample figures | unused |
 | `acmguide.pdf`, `README.txt` | acmart user guide / changelog | reference only |
 
-The template has no figure folder. The report adds `report/figures/` (generated PNGs), `report/tables/`
-(generated `.tex`) and `report/numbers.tex` (generated macros).
+The template has no figure folder. The report adds `report/figures_compact/` (one generated PNG),
+`report/tables_compact/` (four generated `.tex` tables, `generate_figures_and_tables.py --paper`) and
+`report/numbers.tex` (generated macros).
 
 ## What the template requires
 
-- **Document class:** `\documentclass[sigconf,authordraft]{acmart}`, kept unchanged. That fixes the
-  two-column ACM sigconf layout, its margins, Libertine fonts, and the "Unpublished working draft" stamp
-  that `authordraft` adds.
+- **Document class:** the template uses `\documentclass[sigconf,authordraft]{acmart}`. Its own comment
+  says to use plain `\documentclass[sigconf]{acmart}` for the final version. Since Phase 3b, the report
+  uses `[sigconf]`: the same two-column layout, margins and Libertine fonts, without the "Unpublished
+  working draft" watermark and line numbers that `authordraft` adds.
 - **Citation style:** BibTeX + `ACM-Reference-Format` (numbered). Kept.
 - **Rights block:** `\setcopyright`, `\acmConference`, `\acmDOI` and similar are all commented out in the
   template, and stay that way. The CCS concepts block is commented out too and stays out.
@@ -65,7 +67,7 @@ The template has no figure folder. The report adds `report/figures/` (generated 
 | Experimental setup (datasets with n, as-of vs leaky, answerable subset, hardware, judge, seeds) | Experiments |
 | Results (all benchmarks, ablations, LLM eval, hot cache) | Result Analysis |
 | Reproducibility and corrections | Result Analysis, last subsection ("Reproducibility and Corrections") |
-| Originally reported numbers | Appendix (after the bibliography, as the template places it) |
+| Originally reported numbers | Not in the PDF since Phase 3b (6-page limit). One sentence in "Reproducibility and Corrections" points to `results/RESULTS.md` and `results/archive_original/` |
 | Limitations | Conclusion and Future Works ("Limitations" paragraph) |
 | Use of AI | Use of AI |
 | Author contributions | Author Specific Contribution |
@@ -103,16 +105,29 @@ MS MARCO, Nogueira & Cho) are cited as arXiv preprints, not as venue papers.
 
 Related Works cites 39 papers, above the template's minimum of 20.
 
-## Build notes
+## Front matter: placeholders filled or removed (Phase 3b)
 
-- `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, no "??".
-- **One overfull box:** `tables/historyqa_budgets.tex`, 6.8pt too wide. It is a generated two-column
-  table, left unedited.
-- **Layout-only adaptations in `main.tex`:**
-  - `\inputwide` typesets five generated single-column tables (swebench, appx_*) across both columns;
-  - two wide figures use `figure*`;
-  - `\sloppy`;
-  - `\clearpage` at the end so the last appendix float is shipped.
+- **Title:** `TITLE` → the report title, with short title "ChronoGraphRAG" for headers.
+- **Authors:** `Author 1/2` and `larst@affiliation.org` → the three authors as supplied (name, `\department{Roll No. ...}`,
+  IIITDM Kurnool, Kurnool, India, `...@iiitk.ac.in`); `\shortauthors` → the three names.
+- **Abstract, keywords, all nine sections:** the red mark annotations and instruction text are replaced by content.
+  The keywords placeholder ("Do, Not, Use, This, Code, ...") → seven real keywords.
+- **CCS concepts:** commented out in the template and left out (no generated CCS code exists for this report).
+- **Conference / copyright / DOI / ISBN / `\received`:** commented out in the template and left unfilled, because
+  this is a course report, not an ACM publication. acmart would otherwise print a sample permission block,
+  an "ACM Reference Format" box and a sample-conference running header ("Conference'17, Washington, DC").
+  These are switched off with `\setcopyright{none}`, `\settopmatter{printacmref=false, printfolios=true}`,
+  an empty `\footnotetextcopyrightpermission` and `\pagestyle{plain}` after `\maketitle`. Page numbers stay.
+- **Teaser figure, sample bib, sample images:** not used.
+- **Appendix:** the template's empty `\appendix` is dropped (no appendix in the 6-page version).
+
+## Build notes (Phase 3b, final)
+
+- `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, 0 overfull boxes, no "??".
+- **Length:** 6 pages in all; References start on page 5. The template states no page limit; the 6-page limit
+  (excluding references) was given by the authors.
+- **Layout-only settings in `main.tex`:** `\emergencystretch=1.5em`, an extra line-breaking pass for long code
+  identifiers in narrow columns. No font, margin or vertical-space changes.
 - **Packages added in the preamble:** `xspace` and `tikz`. The class, bst and sty files are untouched.
 - **BibTeX warnings** (missing publisher/address, no pages for arXiv entries) come from ACM-Reference-Format
   on preprints and proceedings. They are cosmetic.
