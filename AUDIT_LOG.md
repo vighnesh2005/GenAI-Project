@@ -104,3 +104,11 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 |---|---------|---------|---------|
 | 56 | `src/llm.py`: `CachedLLMClient(temperature=0.0, seed=None)` forwarded to Ollama (`options.temperature/seed`), OpenCode (`temperature`, `seed`), Anthropic (`temperature`; API has no seed); both enter the cache key only when non-default (historical keys unchanged). `src/eval/run_llm_eval.py`: `versionrag_flat` system (same config/call as in run_chronograph_eval HQA/SHA-free); judge defaults to the first `JUDGE_CANDIDATES[provider]` model ≠ answerer (ollama: qwen3:4b → judge gemma3:4b, others → qwen3:4b), judge == answerer refused unless `--allow-same-judge`; `--judge-provider`; `--per-type` validated against the pool (10 → N=40); `--temperature`, `--seed` (default RANDOM_SEED=42), `--limit`, `--out-dir`; summary records answerer, judge, same_as_answerer, temperature, seed, per_type, qids, n per system; raw rows carry answerer/judge | — | — |
 | 57 | `python -m tests.test_llm_eval_harness` | 11s | **PASS 4/4** (judge defaults; per_type 10 → 40 = 10 × 4 types; payload + cache key; 5-question sanity run over all 4 systems with stubbed answerer/judge and a temp cache — no model called, `data/llm_cache.sqlite` not created) |
+
+## Phase 1 — wrap-up
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 58 | `run_experiments --sections historyqa --setting leaky --questions all --limit 5 --out-dir <scratchpad>` (timing probe for the estimate) | 19s | exit 0; per-search latencies 3.5–115 ms (GPU) |
+| 59 | full unit suite at HEAD `ce01d70`: test_reproducibility, test_index_coverage, test_asof, test_raw_results, test_llm_eval_harness, test_dual_state_and_cache, smoke_test | 5/4/5/4/10/20/15 s | **all PASS**, tree clean |
+| 60 | write PHASE1_REPORT.md | — | changes per fix, tests, sanity outputs, design decisions, v0 vs v1 index stats, SWE-bench note, Phase-2 GPU runtime estimate (~40–55 min run_all + 5–12 min SWE-bench + 1.5–3 h LLM evals) |
