@@ -112,3 +112,10 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 58 | `run_experiments --sections historyqa --setting leaky --questions all --limit 5 --out-dir <scratchpad>` (timing probe for the estimate) | 19s | exit 0; per-search latencies 3.5–115 ms (GPU) |
 | 59 | full unit suite at HEAD `ce01d70`: test_reproducibility, test_index_coverage, test_asof, test_raw_results, test_llm_eval_harness, test_dual_state_and_cache, smoke_test | 5/4/5/4/10/20/15 s | **all PASS**, tree clean |
 | 60 | write PHASE1_REPORT.md | — | changes per fix, tests, sanity outputs, design decisions, v0 vs v1 index stats, SWE-bench note, Phase-2 GPU runtime estimate (~40–55 min run_all + 5–12 min SWE-bench + 1.5–3 h LLM evals) |
+
+## Phase 2 — Step 0a: archive authors' original outputs (PYTHONHASHSEED=0 exported for every run from here on)
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 61 | `git diff --quiet 6fa8bb9 -- results/ ':!results/historyqa_generation_report.json'`; `cmp results_original/historyqa_generation_report.json <(git show 6fa8bb9:...)` | <1s | results_original/ == results/ at 6fa8bb9 (byte-identical, incl. the one file the v1 builder later rewrote) |
+| 62 | `cp -a results_original results/archive_original` + README.md | <1s | 18 files + figures/, original names; README: "Authors' original outputs, v0 index (base-snapshot bug), leaky protocol, unmodified" |
