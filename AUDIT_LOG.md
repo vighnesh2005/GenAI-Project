@@ -119,3 +119,12 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 |---|---------|---------|---------|
 | 61 | `git diff --quiet 6fa8bb9 -- results/ ':!results/historyqa_generation_report.json'`; `cmp results_original/historyqa_generation_report.json <(git show 6fa8bb9:...)` | <1s | results_original/ == results/ at 6fa8bb9 (byte-identical, incl. the one file the v1 builder later rewrote) |
 | 62 | `cp -a results_original results/archive_original` + README.md | <1s | 18 files + figures/, original names; README: "Authors' original outputs, v0 index (base-snapshot bug), leaky protocol, unmodified" |
+
+## Phase 2 — Step 0b: hot-cache section on a temporary index copy
+
+| # | Command | Runtime | Outcome |
+|---|---------|---------|---------|
+| 63 | read-only inspection of `data/index/versionrag.sqlite` | <1s | **Found**: mtime 12:23 vs index build 12:14; tables `chunk_access_stats` (1,241 rows) + `working_chunks`/`working_state_meta` were written by the Phase-1 sanity run #50 (chronograph all sections incl. hot_cache, `use_cache=True, use_dual_state=True`). Scored retrieval never reads these tables (evals use `use_cache=False, use_dual_state=False`), so no result is affected, but the index is not pristine → **run_all step 1 will rebuild data/index from scratch** |
+| 64 | `run_chronograph_eval.py`: `index_fingerprint()` (md5 of index files, excl. SQLite `-wal`/`-shm` runtime files), `scratch_index_copy()` (copy versionrag.sqlite, symlink the rest); hot_cache section runs on the copy, flushes, deletes it, raises if the fingerprint changed, records `index_md5_unchanged`; new `tests/test_hotcache_isolation.py`; Makefile test target | — | — |
+| 65 | `run_chronograph_eval --sections hot_cache --limit 5 --out-dir <scratchpad>` ×2 (with external md5 before/after) | 15s each | exit 0; `versionrag.sqlite` md5 unchanged; summary `index_md5_unchanged: true`. (First external diff showed only SQLite's transient `-shm`/empty `-wal` from my read-only probe → excluded from the fingerprint) |
+| 66 | `python -m tests.test_hotcache_isolation` | ~3s | **PASS** (cache + dual-state writes land in the copy; source fingerprint and tables unchanged) |
