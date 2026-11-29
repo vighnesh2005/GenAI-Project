@@ -27,3 +27,4 @@ results_original/
 *.fdb_latexmk
 *.fls
 *.synctex.gz
+*.zip
