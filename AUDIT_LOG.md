@@ -253,3 +253,12 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 124 | `make test` (10 modules) with md5 of data/index and results/*.json before/after | 68s | **all PASS**; data/index and results unchanged |
 | 125 | `report/CLAIM_AUDIT.md` rewritten for the 6-page text | — | 12 abstract and 5 conclusion claims → macros, compact tables, result files |
 | 126 | `submission/GenAI_IIITDM2026.pdf` (copy of report/main.pdf); `submission/GenAI_IIITDM2026_source.zip` (main.tex, numbers.tex, references.bib, acmart.cls, ACM-Reference-Format.bst, tables_compact/*.tex, figures_compact/*.png; 10 files, 361 KB) | <1s | unzipped into an empty scratch dir and built with latexmk: 0 errors / undefined / overfull, 6 pages; `pdftotext` output identical to the submission PDF |
+
+## Phase 3c — Step 1: line numbers and watermark
+
+| # | Command / action | Runtime | Outcome |
+|---|---|---|---|
+| 127 | `report/main.tex`: `\documentclass[sigconf]` → `[sigconf,authordraft]` (template's exact options); removed `\setcopyright{none}`, `\settopmatter{printacmref=false}`, `\settopmatter{printfolios=true}`, empty `\footnotetextcopyrightpermission`, `\pagestyle{plain}`, `\thispagestyle{plain}`, `\emergencystretch=1.5em`; restored the template's empty `\appendix` | — | preamble now differs from the template only by xspace, tikz, `\input{numbers}`, three shorthand macros, title, author blocks (with `\department{Roll No.}`), keywords, bibliography file (table in TEMPLATE_NOTES.md) |
+| 128 | `latexmk -C && latexmk -pdf main.tex` without `\emergencystretch` | ~6s | 7 overfull boxes (Related Works agents sentence, CO\_CHANGED\_WITH, MCP tool names, answerer list, `transformers<5`, Benchmark leak item, Use of AI file names) |
+| 129 | Reworded those 7 sentences (MCP tools described in words; answerer list reordered; lock file sentence; file names dropped from Use of AI), `\allowbreak` after `CO\_CHANGED\_` | ~20s (3 builds) | 0 errors, 0 undefined refs/cites, 0 overfull; 6 pages; References on page 5, right column. Rendered PNGs: line numbers in both margins and the "Unpublished working draft" watermark on every page; acmart now prints the template's sample permission block, "Conference'17" header and ACM Reference Format box (placeholder DOI), as the untouched template does |
+| 130 | Diffed preamble/front matter vs `GenAI_IIITDM2026.tex` from the zip (comments stripped); TEMPLATE_NOTES.md: deviations table, reverted list, build notes | — | every remaining deviation justified |

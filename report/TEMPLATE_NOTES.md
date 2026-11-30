@@ -22,10 +22,9 @@ The template has no figure folder. The report adds `report/figures_compact/` (on
 
 ## What the template requires
 
-- **Document class:** the template uses `\documentclass[sigconf,authordraft]{acmart}`. Its own comment
-  says to use plain `\documentclass[sigconf]{acmart}` for the final version. Since Phase 3b, the report
-  uses `[sigconf]`: the same two-column layout, margins and Libertine fonts, without the "Unpublished
-  working draft" watermark and line numbers that `authordraft` adds.
+- **Document class:** `\documentclass[sigconf,authordraft]{acmart}`, exactly as in the template (restored in
+  Phase 3c). `authordraft` prints the "Unpublished working draft. Not for distribution." watermark and the
+  line numbers in both margins, as the template defines them.
 - **Citation style:** BibTeX + `ACM-Reference-Format` (numbered). Kept.
 - **Rights block:** `\setcopyright`, `\acmConference`, `\acmDOI` and similar are all commented out in the
   template, and stay that way. The CCS concepts block is commented out too and stays out.
@@ -114,20 +113,47 @@ Related Works cites 39 papers, above the template's minimum of 20.
   The keywords placeholder ("Do, Not, Use, This, Code, ...") → seven real keywords.
 - **CCS concepts:** commented out in the template and left out (no generated CCS code exists for this report).
 - **Conference / copyright / DOI / ISBN / `\received`:** commented out in the template and left unfilled, because
-  this is a course report, not an ACM publication. acmart would otherwise print a sample permission block,
-  an "ACM Reference Format" box and a sample-conference running header ("Conference'17, Washington, DC").
-  These are switched off with `\setcopyright{none}`, `\settopmatter{printacmref=false, printfolios=true}`,
-  an empty `\footnotetextcopyrightpermission` and `\pagestyle{plain}` after `\maketitle`. Page numbers stay.
+  this is a course report, not an ACM publication. Since Phase 3c no rights or page-style command is added, so acmart
+  prints what the untouched template prints: its sample permission block, the running header
+  "Conference'17, July 2017, Washington, DC, USA", and an "ACM Reference Format" box with the template's placeholder
+  DOI (`10.1145/nnnnnnn.nnnnnnn`). (Phase 3b had switched these off with `\setcopyright{none}`, `\settopmatter{...}`,
+  an empty `\footnotetextcopyrightpermission` and `\pagestyle{plain}`; all four were reverted.)
 - **Teaser figure, sample bib, sample images:** not used.
-- **Appendix:** the template's empty `\appendix` is dropped (no appendix in the 6-page version).
+- **Appendix:** the template's empty `\appendix` is kept, empty, after the bibliography (restored in Phase 3c); it prints nothing.
 
-## Build notes (Phase 3b, final)
+## Deviations from the template (Phase 3c)
+
+`main.tex` was diffed against the untouched `GenAI_IIITDM2026.tex` from `GenAI_IIITDM2026.zip` (preamble and front matter,
+comments ignored). Every remaining difference, and why it is needed:
+
+| Deviation | Why it is needed |
+|---|---|
+| `\usepackage{xspace}` | Every generated number macro in `numbers.tex` ends in `\xspace`; the report does not compile without it. |
+| `\usepackage{tikz}`, `\usetikzlibrary{positioning,arrows.meta}` | Figure 1, the block diagram the template asks for as Methodologies extra credit, is drawn in TikZ. |
+| `\input{numbers}` | The generated number macros (`src/eval/export_paper_numbers.py`); no result number is typed into the prose. |
+| `\newcommand{\sys}`, `\vrag`, `\pp` | Shorthands for the system names and "pp", used throughout the text. They print words only. |
+| `\title[ChronoGraphRAG]{...}` | Real title. The optional short title is the template's own documented parameter, used in the running header. |
+| `\department{Roll No.~...}` inside each `\affiliation` | The authors asked for their roll numbers; the template has no roll-number field, and `\department` is acmart's affiliation subfield. Otherwise the author block is the template's: `\institution{IIITDM Kurnool}`, `\city{Kurnool}`, `\country{India}`, `\email`. |
+| Third `\author` block, `\shortauthors` | Three authors instead of the template's two placeholders. |
+| `\bibliography{references}` | The report's bibliography instead of the template's `sample-base`. |
+
+**Reverted in Phase 3c** (not needed by the template format): the class option change (`[sigconf]` → `[sigconf,authordraft]`),
+`\setcopyright{none}`, `\settopmatter{printacmref=false}`, `\settopmatter{printfolios=true}`, the empty
+`\footnotetextcopyrightpermission`, `\pagestyle{plain}` / `\thispagestyle{plain}`, and `\emergencystretch=1.5em`.
+The overfull lines that `\emergencystretch` used to absorb were removed by rewording the sentences instead.
+
+Also unchanged from the template: the `\BibTeX` definition, the CCS block (commented out), the teaser
+(commented out), `\bibliographystyle{ACM-Reference-Format}` and the empty `\appendix`.
+
+## Build notes (Phase 3c, final)
 
 - `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, 0 overfull boxes, no "??".
-- **Length:** 6 pages in all; References start on page 5. The template states no page limit; the 6-page limit
-  (excluding references) was given by the authors.
-- **Layout-only settings in `main.tex`:** `\emergencystretch=1.5em`, an extra line-breaking pass for long code
-  identifiers in narrow columns. No font, margin or vertical-space changes.
-- **Packages added in the preamble:** `xspace` and `tikz`. The class, bst and sty files are untouched.
+- **Length:** 6 pages in all. References start on page 5, right column. The template states no page limit; the
+  6-page limit (excluding references) was given by the authors.
+- **Line numbers and watermark:** visible on every page (`authordraft`).
+- **Layout settings:** none. No font, margin, vertical-space or line-breaking parameter is changed.
+- **Packages added in the preamble:** `xspace` and `tikz` (see the deviations table). The class, bst and sty files are untouched.
+- **acmart warnings:** "CCS concepts are mandatory for papers over two pages" (the template leaves CCS commented out)
+  and a `\balance` note. Both also come from the template's own setup.
 - **BibTeX warnings** (missing publisher/address, no pages for arXiv entries) come from ACM-Reference-Format
   on preprints and proceedings. They are cosmetic.
