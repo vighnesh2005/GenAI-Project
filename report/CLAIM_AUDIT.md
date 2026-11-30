@@ -80,3 +80,19 @@ The abstract and the conclusion are unchanged. New or changed passages, each thr
 | §5.1 Original claims | `\OrigLocRecChrono`, `\OrigLocRecVrag`, `\OrigHQAExactChrono`, `\OrigNoSHAExactChrono`, `\OrigCplRecChrono`, `\OrigHotSpeedup` | `results/archive_original/*`; verdicts from PHASE2_REPORT §2 (#11, #17–19, #6, #10, #13, #20) |
 | §5.1 Base-snapshot bug | `\IdxCoChangedOld` | `data/index_v0` stats |
 | Author Specific Contribution | Rebalanced at the authors' request (see AUDIT_LOG). "precision/recall/F1" replaced by the metrics the report actually uses | — |
+
+## Phase 3e changes (2026-11-30)
+
+§5.1 "Reproducibility and Corrections" removed at the authors' request, with every reference to it (title suffix,
+abstract sentence, introduction pointer, "original" wording in §4, §5, §6). The claims that went with it (`\Orig*`,
+`\Idx*Old`, `\OrigLLM*`) are no longer made. New or changed sentences:
+
+| Where | Text | Relies on |
+|---|---|---|
+| Abstract | "Because searching the current code would let systems see the fix they are asked to find, all commit-derived results are reported in a leakage-free as-of setting." | definition of the as-of protocol (§4); no number |
+| §4 Leaky vs. as-of | "Searching HEAD ... is leaky: HEAD already contains the fixing commit." | benchmark construction (`src/eval/benchmark*`) |
+| §5 Effect of leakage | "\vrag leads \sys on localization under the leaky protocol too (\LocRecLeakVrag\% vs. \LocRecLeakChrono\%), so the leak does not explain the gap." | leaky answerable summaries, same macros as before |
+| §5 Availability | code link and `results/RESULTS.md` | — |
+| §6 Limitations (v) | embedding-based SWE-bench Lite results shift by a few issues across hardware | AUDIT_LOG SWE-bench rerun entries |
+| Use of AI | rewritten without "original"/"re-evaluation"; still states that Claude Code found and fixed an indexing bug, implemented the as-of evaluation, ran every experiment, wrote the generators and drafted every section | AUDIT_LOG #138 |
+| Contributions | "and its base-snapshot fix" dropped (Vighnesh); "judge fix" → "with an independent judge", "reproducibility audit" → "evaluation integrity checks" (Vardhan) | user request |
