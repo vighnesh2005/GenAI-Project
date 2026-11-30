@@ -286,3 +286,14 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 |---|---|---|---|
 | 138 | Evidence for each statement: `git log` (initial system + paper commit by vighnesh2005, 2026-11-28; every later commit on this branch made by Claude Code under the authors' git user names, trailers only from Phase 3c); session transcripts (all three sessions ran `claude-opus-5-5`); the authors' phase prompts and recorded answers | <1s | Decisions made by the authors: dependency pin ("Pin in requirements.txt. That is the honest fix."); as-of protocol (Phase 1, Fix 2); answerable subset (answer recorded in #31); fix and rebuild of the index (answer recorded in the Phase 1 base-snapshot section); independent judge (Fix 5; Phase 2 used `qwen3:14b` for all answerers); negative localization result as the headline (Phase 3 prompt). Found by Claude Code: the dependency break (setup), the base-snapshot bug (#32). Leak named by the authors in the Phase 1 prompt. Antigravity statement: from the original project paper (not verifiable from the repository) |
 | 139 | `report/main.tex` Use of AI replaced (148 words); "the authors reviewed every code change and result" **left out**: no log or commit records it | — | build: 0 errors/undefined/overfull, 6 pages, References on page 5 right column; `test_report_numbers` PASS |
+
+## Phase 3c — Step 5: verify and package
+
+| # | Command / action | Runtime | Outcome |
+|---|---|---|---|
+| 140 | `latexmk -C && latexmk -pdf main.tex` (clean build) | ~4s | 0 errors, 0 undefined refs/cites, 0 overfull boxes, no "??"; **6 pages; References heading on page 5, right column (y≈498 pt)**; line numbers and "Unpublished working draft" watermark visible (page renders) |
+| 141 | `pdffonts main.pdf` | <1s | 11 font objects (Libertine, Biolinum, LibertineMath, txfonts, Inconsolata), all Type 1, embedded, subset |
+| 142 | `make test PYTHON=.venv/bin/python` with `PYTHONHASHSEED=0`; md5 of data/index and results/*.json before/after | 69s | **all PASS** (incl. test_report_numbers: generated files fresh, no hard-coded numbers); data/index and results unchanged |
+| 143 | Tone grep (proves, confirms necessity, decisively, outperforms, clearly, CPU-friendly, RTX 3050, 4 GB) over main.tex and compact tables | <1s | no hits |
+| 144 | `report/CLAIM_AUDIT.md`: Phase 3c section (abstract and conclusion unchanged; changed passages and what they rely on) | — | — |
+| 145 | `submission/GenAI_IIITDM2026.pdf` (copy of report/main.pdf); `submission/GenAI_IIITDM2026_source.zip` (same 10 files as Phase 3b; 361 KB); unzipped into an empty scratch dir and built with latexmk | ~4s | standalone: 0 errors / undefined / overfull, 6 pages; `pdftotext` identical to the submission PDF except the build timestamp that `authordraft` prints in each page footer |
