@@ -66,3 +66,17 @@ still hold with the same macros. Phase 3c changed the following text:
 
 The tone check was rerun after Phase 3c: none of the words listed under "Not claimed" appears in `main.tex` or the
 compact tables.
+
+## Phase 3d changes (2026-11-30)
+
+The abstract and the conclusion are unchanged. New or changed passages, each through generated macros:
+
+| Where | Added | Relies on |
+|---|---|---|
+| §5 "Index" | `\IdxOccNew`, `\IdxUniqueNew`, `\IdxDedupNew`, `\IdxUniqueNoAST`, `\IdxChunkRatioNoAST`, `\IdxDedupNoAST`, `\IdxNodesNew`, `\IdxEdgesNew`, `\IdxCoChangedNew` | `data/index/index_report.json`, `graph4d_stats.json`, `data/index_no_ast/index_report.json`. The window explanation is from `chunk_python_sliding_window` (fixed 40-line windows, stride 20) |
+| §5 Bug localization | `\LocRecAsofVragFourK`, `\LocRecAsofChronoFourK` | as-of localization summaries at 4,000 tokens |
+| §5 Coupling | `\CplHitAblNoTemporalDelta`, `\CplHitAblNoTemporalCI` (CI excludes 0); `\CplRecAsofChronoFourK` (= `\CplRecAsofMSMFourK`) | P2A `coupling_fullhit_asof_answerable`; as-of coupling at 4,000 tokens |
+| §5 End-to-end answers | `\LLMAgreeQwenFour`–`\LLMAgreeQwenCoder` (minimum and maximum of the four agreement rates) | P2A `llm.<model>.judge_det_agreement_all` |
+| §5.1 Original claims | `\OrigLocRecChrono`, `\OrigLocRecVrag`, `\OrigHQAExactChrono`, `\OrigNoSHAExactChrono`, `\OrigCplRecChrono`, `\OrigHotSpeedup` | `results/archive_original/*`; verdicts from PHASE2_REPORT §2 (#11, #17–19, #6, #10, #13, #20) |
+| §5.1 Base-snapshot bug | `\IdxCoChangedOld` | `data/index_v0` stats |
+| Author Specific Contribution | Rebalanced at the authors' request (see AUDIT_LOG). "precision/recall/F1" replaced by the metrics the report actually uses | — |

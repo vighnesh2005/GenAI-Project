@@ -147,9 +147,14 @@ Also unchanged from the template: the `\BibTeX` definition, the CCS block (comme
 
 ## Build notes (Phase 3c, final)
 
-- `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, 0 overfull boxes, no "??".
-- **Length:** 6 pages in all. References start on page 5, right column. The template states no page limit; the
-  6-page limit (excluding references) was given by the authors.
+- `latexmk -pdf main.tex` in `report/`: 0 errors, 0 undefined references or citations, 0 overfull lines (hbox), no "??".
+  One overfull **vbox** of 1.15 pt remains. It is raised by the `balance` package, which acmart loads to even out the
+  two columns of the last page, and it occurs on the last references page. It does not come from report content and
+  has no visible effect. Experiments in a scratch copy showed that it appears at almost every body length whenever the
+  reference list starts in a left column. Removing it would need a class option (`balance=false`) that the template
+  does not use.
+- **Length (Phase 3d):** 7 pages in all. The body ends on page 5, and References run from the top of page 6 into page 7.
+  This is within the authors' limit of 6 pages excluding references. The template itself states no page limit.
 - **Line numbers and watermark:** visible on every page (`authordraft`).
 - **Layout settings:** none. No font, margin, vertical-space or line-breaking parameter is changed.
 - **Packages added in the preamble:** `xspace` and `tikz` (see the deviations table). The class, bst and sty files are untouched.
