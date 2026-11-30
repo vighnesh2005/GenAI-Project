@@ -279,3 +279,10 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 135 | Manual check of every claim about another paper against its abstract | — | 6 inaccurate/overstated descriptions rewritten in Related Works (LLMLingua family, token-efficient/graph RAG group, Jina Embeddings 2, CodeSearchNet, CrossCodeEval/RepoBench as benchmarks, Gall vs Zimmermann); OpenHands called a platform. Citations unchanged |
 | 136 | 8 exact-phrase web searches of distinctive report sentences | ~1 min | no page contains any of them |
 | 137 | `latexmk -pdf main.tex`; `.venv/bin/python -m tests.test_report_numbers` | ~10s | 0 errors/undefined/overfull, 6 pages, References on page 5 right column; test PASS. `report/ORIGINALITY_CHECK.md` written |
+
+## Phase 3c — Step 4: Use of AI rewritten
+
+| # | Command / action | Runtime | Outcome |
+|---|---|---|---|
+| 138 | Evidence for each statement: `git log` (initial system + paper commit by vighnesh2005, 2026-11-28; every later commit on this branch made by Claude Code under the authors' git user names, trailers only from Phase 3c); session transcripts (all three sessions ran `claude-opus-5-5`); the authors' phase prompts and recorded answers | <1s | Decisions made by the authors: dependency pin ("Pin in requirements.txt. That is the honest fix."); as-of protocol (Phase 1, Fix 2); answerable subset (answer recorded in #31); fix and rebuild of the index (answer recorded in the Phase 1 base-snapshot section); independent judge (Fix 5; Phase 2 used `qwen3:14b` for all answerers); negative localization result as the headline (Phase 3 prompt). Found by Claude Code: the dependency break (setup), the base-snapshot bug (#32). Leak named by the authors in the Phase 1 prompt. Antigravity statement: from the original project paper (not verifiable from the repository) |
+| 139 | `report/main.tex` Use of AI replaced (148 words); "the authors reviewed every code change and result" **left out**: no log or commit records it | — | build: 0 errors/undefined/overfull, 6 pages, References on page 5 right column; `test_report_numbers` PASS |
