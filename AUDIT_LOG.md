@@ -262,3 +262,9 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | 128 | `latexmk -C && latexmk -pdf main.tex` without `\emergencystretch` | ~6s | 7 overfull boxes (Related Works agents sentence, CO\_CHANGED\_WITH, MCP tool names, answerer list, `transformers<5`, Benchmark leak item, Use of AI file names) |
 | 129 | Reworded those 7 sentences (MCP tools described in words; answerer list reordered; lock file sentence; file names dropped from Use of AI), `\allowbreak` after `CO\_CHANGED\_` | ~20s (3 builds) | 0 errors, 0 undefined refs/cites, 0 overfull; 6 pages; References on page 5, right column. Rendered PNGs: line numbers in both margins and the "Unpublished working draft" watermark on every page; acmart now prints the template's sample permission block, "Conference'17" header and ACM Reference Format box (placeholder DOI), as the untouched template does |
 | 130 | Diffed preamble/front matter vs `GenAI_IIITDM2026.tex` from the zip (comments stripped); TEMPLATE_NOTES.md: deviations table, reverted list, build notes | — | every remaining deviation justified |
+
+## Phase 3c — Step 2: format adherence
+
+| # | Command / action | Runtime | Outcome |
+|---|---|---|---|
+| 131 | `grep` of `\section`, `\subsection`, `\cite*`, caption/tabular order in `main.tex` and `tables_compact/*.tex`; page renders | <1s | sections, order, names, captions (tables above, figures below), `\cite` only, ACM-Reference-Format all match. One gap: Use of AI does not name sections per tool → fixed in step 4. Checklist added to `report/TEMPLATE_NOTES.md` |

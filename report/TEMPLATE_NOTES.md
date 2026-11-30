@@ -157,3 +157,29 @@ Also unchanged from the template: the `\BibTeX` definition, the CCS block (comme
   and a `\balance` note. Both also come from the template's own setup.
 - **BibTeX warnings** (missing publisher/address, no pages for arXiv entries) come from ACM-Reference-Format
   on preprints and proceedings. They are cosmetic.
+
+## Format checklist (Phase 3c, step 2)
+
+Checked against the untouched template and the rendered PDF (pages rendered to PNG).
+
+| Requirement (template) | Status in `main.tex` / PDF |
+|---|---|
+| Class `[sigconf,authordraft]`, watermark and line numbers | OK: restored in step 1, visible on every page |
+| Section order and names: Introduction, Related Works, Methodologies, Experiments, Result Analysis, Conclusion and Future Works, Use of AI, Acknowledgment, Author Specific Contribution, bibliography, `\appendix` | OK: same order, same names, all `\section` |
+| Heading levels | OK: template uses `\section` only; the report adds one `\subsection` (5.1 Reproducibility and Corrections) inside Result Analysis, which acmart supports and the template does not forbid |
+| Introduction in four paragraphs (task, existing strategies, new approach, models/data/results) | OK: four paragraphs, in that order |
+| Related Works: at least 20 papers, related to the problem, with how this work differs | OK: 39 papers; each paragraph ends with how \sys differs |
+| Methodologies: focus on the proposed system; block diagram (extra credit) | OK: Figure 1 block diagram, then the system description |
+| Experiments: dataset, models, metrics, hyperparameters, system configuration | OK: one bold paragraph each |
+| Result Analysis: tables with baselines, comparison, comparative study | OK: four tables with baselines, one ablation figure |
+| Conclusion: problem, results, limitations, future work | OK |
+| Use of AI: every tool, its purpose and the sections it was used in | Fixed in step 4: the Phase 3b text did not name sections per tool |
+| Acknowledgment: outside help | OK: open-source maintainers; no person outside the group helped |
+| Author Specific Contribution: itemize, one item per author | OK: three items |
+| Author block: `\author`, `\affiliation{\institution{IIITDM Kurnool}\city{Kurnool}\country{India}}`, `\email` | OK: three authors in a row on page 1; plus `\department{Roll No.}` (deviations table) |
+| Abstract and keywords before `\maketitle`, keywords replaced | OK: abstract, then `\keywords` with seven terms, then `\maketitle` |
+| Table captions above the table | OK: all four generated tables put `\caption` before `tabular` |
+| Figure captions below the figure | OK: both figures put `\caption` after the drawing/image, with `\Description` |
+| Citation style: numbered, `\cite` | OK: only `\cite` is used; rendered as [n] |
+| Bibliography style `ACM-Reference-Format` (BibTeX) | OK |
+| CCS concepts, rights, conference fields | Left as in the template (commented out). acmart warns that CCS is mandatory over two pages; the template ships that way |
