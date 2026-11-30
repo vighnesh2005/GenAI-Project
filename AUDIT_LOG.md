@@ -268,3 +268,14 @@ Every command run in this session, its wall-clock runtime, and its outcome. Time
 | # | Command / action | Runtime | Outcome |
 |---|---|---|---|
 | 131 | `grep` of `\section`, `\subsection`, `\cite*`, caption/tabular order in `main.tex` and `tables_compact/*.tex`; page renders | <1s | sections, order, names, captions (tables above, figures below), `\cite` only, ACM-Reference-Format all match. One gap: Use of AI does not name sections per tool → fixed in step 4. Checklist added to `report/TEMPLATE_NOTES.md` |
+
+## Phase 3c — Step 3: originality check
+
+| # | Command / action | Runtime | Outcome |
+|---|---|---|---|
+| 132 | `curl https://export.arxiv.org/api/query?id_list=<34 cited IDs>`; `curl https://api.openalex.org/works/https://doi.org/<DOI>` for the 5 DOI-only papers (Semantic Scholar returned their abstracts elided) | ~5s | 38 of 39 abstracts fetched into the scratchpad (not committed); Brin & Page has no abstract in either service |
+| 133 | `python3 -I report/tools/originality_overlap.py <abstracts> report/main.tex` (new script: longest shared word run per paragraph against every abstract + sentence-level difflib/trigram paraphrase screen) | ~10s | 27 paragraphs; longest shared run 5 words ("in the middle of long", Liu et al.); no run of 8 or more words; no paraphrase flag |
+| 134 | Same 8-word scan against `paper/main.tex` and `GenAI_IIITDM2026.tex` (the project's earlier paper) | <1s | one shared run: the authors' own contribution line (wording supplied by the authors) |
+| 135 | Manual check of every claim about another paper against its abstract | — | 6 inaccurate/overstated descriptions rewritten in Related Works (LLMLingua family, token-efficient/graph RAG group, Jina Embeddings 2, CodeSearchNet, CrossCodeEval/RepoBench as benchmarks, Gall vs Zimmermann); OpenHands called a platform. Citations unchanged |
+| 136 | 8 exact-phrase web searches of distinctive report sentences | ~1 min | no page contains any of them |
+| 137 | `latexmk -pdf main.tex`; `.venv/bin/python -m tests.test_report_numbers` | ~10s | 0 errors/undefined/overfull, 6 pages, References on page 5 right column; test PASS. `report/ORIGINALITY_CHECK.md` written |
