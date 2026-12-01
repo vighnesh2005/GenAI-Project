@@ -38,8 +38,6 @@ submission/
 *.synctex.gz
 
 # Editor and assistant tooling
-CLAUDE.md
-.claude/
 .cursor/
 AGENTS.md
 
