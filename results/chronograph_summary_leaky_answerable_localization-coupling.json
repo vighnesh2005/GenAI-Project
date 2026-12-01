@@ -12,8 +12,8 @@
     "coupling": 43
   },
   "raw_files": {
-    "localization": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_localization_raw_leaky_answerable.jsonl",
-    "coupling": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_coupling_raw_leaky_answerable.jsonl"
+    "localization": "chronograph_localization_raw_leaky_answerable.jsonl",
+    "coupling": "chronograph_coupling_raw_leaky_answerable.jsonl"
   },
   "historyqa": {},
   "historyqa_by_type_2k": {},

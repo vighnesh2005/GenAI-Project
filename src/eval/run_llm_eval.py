@@ -10,7 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from src.config import FREE_FALLBACK_MODELS, INDEX_DIR, RANDOM_SEED, RESULTS_DIR, ensure_dirs
+from src.config import INDEX_DIR, RANDOM_SEED, RESULTS_DIR, ensure_dirs
 from src.eval.baselines import FullFileGrepBaseline
 from src.eval.run_experiments import bootstrap_ci, load_jsonl
 from src.graph.graph_retriever import ChronoGraphRetriever
@@ -52,8 +52,6 @@ QTYPES = ("version_at_commit", "param_added_commit", "version_diff", "why_change
 # Judge candidates per provider; the first one that differs from the answerer is the default judge.
 JUDGE_CANDIDATES = {
     "ollama": ["qwen3:4b", "gemma3:4b", "gemma4:e4b", "qwen2.5-coder:3b"],
-    "opencode": list(FREE_FALLBACK_MODELS),
-    "anthropic": ["claude-sonnet-5-5", "claude-haiku-5-5"],
 }
 
 DEFAULT_SYSTEMS = ["full_file_grep", "dense_snapshot", "versionrag_flat", "chronographrag"]
@@ -281,7 +279,7 @@ def run_llm_eval(
         "systems": {},
     }
 
-    # Phase A: every answer first, then Phase B: every judgement. Same prompts and deterministic calls
+    # Pass 1: every answer first, then pass 2: every judgement. Same prompts and deterministic calls
     # as interleaving them, but the answerer and judge models are not swapped in/out of VRAM per question
     # (gemma4:e4b + qwen3:14b do not fit together on a 16 GB GPU: ~3.5 s per swap).
     answers: List[Dict[str, object]] = []

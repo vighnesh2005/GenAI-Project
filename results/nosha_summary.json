@@ -1,7 +1,7 @@
 {
   "n_questions": 80,
   "budget": 2000,
-  "raw_file": "/home/final_project/Downloads/genai/GENAI-Project/results/nosha_raw.jsonl",
+  "raw_file": "nosha_raw.jsonl",
   "systems": {
     "full_file_grep": {
       "n": 80,

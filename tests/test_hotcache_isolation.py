@@ -1,4 +1,4 @@
-"""Step 0b: the hot-cache benchmark must never mutate data/index.
+"""The hot-cache benchmark must never mutate data/index.
 
 HotChunkCache writes chunk_access_stats (and DualStateManager working-tree tables) into the
 versionrag.sqlite it is given, so run_chronograph_eval runs that section on scratch_index_copy() and

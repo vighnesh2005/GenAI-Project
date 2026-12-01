@@ -1,7 +1,7 @@
-"""Step 0d: live judge check with the real judge model (skipped if Ollama / the model is unavailable).
+"""Live judge check with the real judge model (skipped if Ollama / the model is unavailable).
 
 3 known-correct answers (the ground truth itself) and 3 known-wrong answers (the ground truth of a
-different question of the same type) from the v1 HistoryQA eval set. The verdicts must be
+different question of the same type) from the HistoryQA eval set. The verdicts must be
 [1, 1, 1, 0, 0, 0] and every reply must parse via parse_judge_verdict. Uses a temp LLM cache so
 data/llm_cache.sqlite is not touched.
 

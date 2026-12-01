@@ -1,4 +1,4 @@
-"""CLI for cloning permissive Python repos and building the VersionRAG index."""
+"""CLI for cloning the pinned Python repos and building the ChronoGraphRAG index."""
 
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def detect_license(repo_path: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="VersionRAG Phase 1 Indexer")
+    parser = argparse.ArgumentParser(description="ChronoGraphRAG indexer")
     parser.add_argument(
         "--repos",
         nargs="+",
@@ -153,7 +153,7 @@ def main() -> None:
     total_elapsed = round(time.perf_counter() - t0, 2)
     payload = {"per_repo": per_repo, "global_stats": stats.__dict__, "total_elapsed_sec": total_elapsed, "environment": runtime_env()}
     (args.index_dir / "index_report.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print("\n=== Phase 1 Index Stats ===")
+    print("\n=== Index Stats ===")
     print(json.dumps(payload, indent=2))
 
 

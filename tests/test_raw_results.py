@@ -1,4 +1,4 @@
-"""Fix 3: per-question raw files, summaries computed from them.
+"""Per-question raw files, summaries computed from them.
 
 Unit part (always): RawWriter/read_raw round-trip and summarize_by_system_budget == bootstrap_ci.
 Verify part: `python -m tests.test_raw_results --verify <chronograph_summary*.json> [<nosha_summary.json>]`
@@ -58,7 +58,7 @@ def verify_chronograph(summary_path: Path) -> None:
     metrics = {"historyqa": HQA_METRICS, "nosha": NOSHA_METRICS, "localization": LOC_METRICS, "coupling": CPL_METRICS}
     key = {"historyqa": "historyqa", "nosha": "nosha_2k", "localization": "localization", "coupling": "coupling"}
     for section, raw_file in summ["raw_files"].items():
-        rows = read_raw(Path(raw_file))
+        rows = read_raw(Path(summary_path).parent / raw_file)
         dup = [k for k, c in Counter((r["qid"], r["system"], r["budget"], r.get("turn")) for r in rows).items() if c > 1]
         assert not dup, f"{section}: duplicate rows {dup[:3]}"
         if section == "hot_cache":
@@ -77,7 +77,7 @@ def verify_chronograph(summary_path: Path) -> None:
 
 def verify_nosha(summary_path: Path) -> None:
     summ = json.loads(Path(summary_path).read_text())
-    rows = read_raw(Path(summ["raw_file"]))
+    rows = read_raw(Path(summary_path).parent / summ["raw_file"])
     recomputed = {s: blk["2000"] for s, blk in summarize_by_system_budget(rows, ("sym_recall", "exact_version", "answer_correct")).items()}
     assert _close(recomputed, summ["systems"]), "nosha summary differs from raw recomputation"
     assert all(blk["n"] == summ["n_questions"] for blk in summ["systems"].values())

@@ -1,4 +1,4 @@
-"""Phase 3B: Auto-generate deterministic function-localization benchmark from bugfix commits."""
+"""Auto-generate the deterministic function-localization benchmark from bug-fix commits."""
 
 from __future__ import annotations
 

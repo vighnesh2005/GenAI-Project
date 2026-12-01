@@ -3,12 +3,12 @@
 Localization and Coupling questions are derived from a commit C (the question text is C's message,
 the ground truth is the set of functions C touched).
 
---setting leaky   original behaviour: systems search HEAD, which already contains C and later commits.
+--setting leaky   systems search HEAD, which already contains C and later commits.
 --setting asof    every system (baselines included) answers from the snapshot before C; see
                   src/retriever/asof.py. Every response is audited and a leak raises AsOfError.
 --questions answerable   (primary) only questions whose ground-truth symbols all exist at C^, so both
                          settings are scored on identical questions.
---questions all          every question (the original 50); used for the appendix (leaky, all).
+--questions all          every question (50); used for the full-question run (leaky, all).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def add_eval_args(parser: argparse.ArgumentParser, sections: Sequence[str]) -> N
 
 
 def result_suffix(setting: str, questions: str) -> str:
-    """'' for the original configuration (leaky, all questions), else e.g. '_asof_answerable'."""
+    """'' for the full-question run (leaky, all questions), else e.g. '_asof_answerable'."""
     return "" if (setting, questions) == ("leaky", "all") else f"_{setting}_{questions}"
 
 

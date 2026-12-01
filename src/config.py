@@ -1,4 +1,4 @@
-"""Central configuration for VersionRAG."""
+"""Central configuration for ChronoGraphRAG."""
 
 from __future__ import annotations
 
@@ -15,18 +15,17 @@ REPOS_DIR = DATA_DIR / "repos"
 INDEX_DIR = DATA_DIR / "index"
 BENCHMARK_DIR = DATA_DIR / "benchmarks"
 
-# Dedicated results folder for VersionRAG (kept strictly separate from analysis/results)
+# Result files written by the evaluation scripts
 RESULTS_DIR = PROJECT_ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
-PAPER_DIR = PROJECT_ROOT / "paper"
+TABLES_DIR = RESULTS_DIR / "tables"
 CACHE_DB_PATH = DATA_DIR / "llm_cache.sqlite"
 
 EMBEDDING_MODEL = os.getenv("VERSIONRAG_EMBED_MODEL", "jinaai/jina-embeddings-v2-base-code")
 DEFAULT_COMMIT_LIMIT = int(os.getenv("VERSIONRAG_COMMIT_LIMIT", "200"))
 
 # Upstream commits the 5-repo index is built from. Cloning checks out exactly these SHAs
-# (not the moving branch tip), so a fresh clone always rebuilds the identical commit window
-# (955 commits / 14,824 occurrences / 8,933 unique chunks, verified 2026-11-28).
+# (not the moving branch tip), so a fresh clone always rebuilds the identical commit window.
 UPSTREAM_PINS = {
     "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
     "flask": "49943b5a94413a530761350f04e896f76e8d620e",
@@ -41,19 +40,9 @@ EMBED_DEVICE = os.getenv("VERSIONRAG_DEVICE", "auto")
 # src.runtime_env so every summary JSON records the hardware its timings came from.
 ACTIVE_DEVICES: dict = {}
 
-LLM_PROVIDER = os.getenv("VERSIONRAG_LLM_PROVIDER", "opencode")
-OPENCODE_BASE_URL = os.getenv("OPENCODE_BASE_URL", "https://opencode.ai/zen/v1")
-OPENCODE_API_KEY = os.getenv("OPENCODE_API_KEY", "")
-LLM_MODEL = os.getenv("VERSIONRAG_LLM_MODEL", "deepseek-v4.1-flash-free")
-FREE_FALLBACK_MODELS = [
-    "deepseek-v4.1-flash-free",
-    "mimo-v2.6-flash-free",
-    "big-pickle",
-    "flint-40b-free",
-    "beam-free",
-]
-
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+# Local LLMs are served by Ollama (http://localhost:11434).
+LLM_PROVIDER = os.getenv("VERSIONRAG_LLM_PROVIDER", "ollama")
+LLM_MODEL = os.getenv("VERSIONRAG_LLM_MODEL", "qwen3:4b")
 
 RANDOM_SEED = 42
 TOKEN_BUDGETS = [500, 1000, 2000, 4000, 8000]
@@ -61,7 +50,7 @@ TOKEN_BUDGETS = [500, 1000, 2000, 4000, 8000]
 
 def ensure_dirs() -> None:
     """Create required project directories if missing."""
-    for d in [DATA_DIR, REPOS_DIR, INDEX_DIR, BENCHMARK_DIR, RESULTS_DIR, FIGURES_DIR, PAPER_DIR]:
+    for d in [DATA_DIR, REPOS_DIR, INDEX_DIR, BENCHMARK_DIR, RESULTS_DIR, FIGURES_DIR, TABLES_DIR]:
         d.mkdir(parents=True, exist_ok=True)
 
 

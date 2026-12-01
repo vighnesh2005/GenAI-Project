@@ -1,4 +1,4 @@
-"""End-to-end smoke test for VersionRAG + ChronoGraphRAG 6-tool MCP server."""
+"""End-to-end smoke test for search and the ChronoGraphRAG 6-tool MCP server."""
 
 from __future__ import annotations
 
