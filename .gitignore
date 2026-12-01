@@ -1,31 +1,46 @@
-node_modules
-venv
-.venv
-.env
-data/
+# Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# Secrets and local configuration
+.env
+.env.*
+
+# Data, indices, cloned repos, model and LLM caches (rebuilt by the pipeline)
+data/
+models/
+.cache/
 *.sqlite
 *.db
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.bbl
-paper/*.blg
-paper/*.toc
+
+# Local working copies and archives kept outside version control
+results_original/
+report/
+paper/
+submission/
+*.zip
+*.pdf
+
+# LaTeX build by-products
 *.aux
 *.log
 *.out
 *.bbl
 *.blg
 *.toc
-
-# untouched copy of the original committed results, for comparison
-results_original/
-
-# LaTeX build by-products (report/)
 *.fdb_latexmk
 *.fls
 *.synctex.gz
-*.zip
-*.zip
+
+# Editor and assistant tooling
+CLAUDE.md
+.claude/
+.cursor/
+AGENTS.md
+
+node_modules/

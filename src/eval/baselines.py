@@ -1,4 +1,4 @@
-"""Baseline retrievers evaluated under identical token budgets as VersionRAG."""
+"""Baseline retrievers evaluated under the same token budgets as ChronoGraphRAG."""
 
 from __future__ import annotations
 

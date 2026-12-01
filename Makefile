@@ -1,8 +1,10 @@
 PYTHON ?= python
+LLM_ARGS = --provider ollama --judge-model qwen3:14b --per-type 10 --budget 2000 --temperature 0 --seed 42 \
+	--systems full_file_grep dense_snapshot versionrag_flat chronographrag
 
-.PHONY: all index index-no-ast benchmarks eval chronograph nosha figures paper report test clean
+.PHONY: all index index-no-ast benchmarks eval chronograph nosha swebench llm-eval analysis figures test
 
-all: index index-no-ast benchmarks eval chronograph nosha figures paper
+all: index index-no-ast benchmarks eval chronograph nosha figures
 
 index:
 	$(PYTHON) -m src.indexer.cli --repos click flask httpx requests rich --commits 200
@@ -28,11 +30,20 @@ chronograph:
 nosha:
 	$(PYTHON) -m src.eval.run_nosha_eval
 
+swebench:
+	$(PYTHON) -m src.eval.run_swebench_lite
+
+llm-eval:
+	$(PYTHON) -m src.eval.run_llm_eval --model qwen3:4b $(LLM_ARGS) --out-stem llm_eval_qwen3_4b
+	$(PYTHON) -m src.eval.run_llm_eval --model gemma3:4b $(LLM_ARGS) --out-stem llm_eval_gemma3_4b
+	$(PYTHON) -m src.eval.run_llm_eval --model qwen2.5-coder:3b $(LLM_ARGS) --out-stem llm_eval_qwen25coder3b
+	$(PYTHON) -m src.eval.run_llm_eval --model gemma4:e4b $(LLM_ARGS) --out-stem llm_eval_gemma4_e4b
+
+analysis:
+	$(PYTHON) -m src.eval.analyze_paired
+
 figures:
 	$(PYTHON) -m src.eval.generate_figures_and_tables
-
-paper:
-	cd paper && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex && bibtex GenAI_IIITDM2026 && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex && pdflatex -interaction=nonstopmode GenAI_IIITDM2026.tex
 
 test:
 	$(PYTHON) -m tests.test_reproducibility
@@ -42,14 +53,5 @@ test:
 	$(PYTHON) -m tests.test_llm_eval_harness
 	$(PYTHON) -m tests.test_hotcache_isolation
 	$(PYTHON) -m tests.test_tables_latex
-	$(PYTHON) -m tests.test_report_numbers
 	$(PYTHON) -m tests.test_dual_state_and_cache
 	$(PYTHON) -m tests.smoke_test
-
-report:
-	$(PYTHON) -m src.eval.export_paper_numbers
-	$(PYTHON) -m src.eval.generate_figures_and_tables --paper
-	cd report && latexmk -pdf -interaction=nonstopmode main.tex
-
-clean:
-	rm -rf data/index data/index_no_ast results/

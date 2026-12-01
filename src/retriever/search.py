@@ -1,4 +1,4 @@
-"""VersionRAG hybrid retriever (FAISS + BM25 + RRF + Lineage + Token-Budget Packer)."""
+"""VersionRAG (Flat) hybrid retriever: FAISS + BM25 + RRF + lineage + token-budget packer, without the graph."""
 
 from __future__ import annotations
 

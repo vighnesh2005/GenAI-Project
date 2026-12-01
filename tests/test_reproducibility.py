@@ -1,4 +1,4 @@
-"""Unit tests for Fix 1: pinned upstream clones, device resolution, and run-environment metadata.
+"""Unit tests for pinned upstream clones, device resolution, and run-environment metadata.
 
 Self-contained (uses temporary local git repos, no network). Run: python -m tests.test_reproducibility
 """

@@ -103,7 +103,7 @@ def handle_mcp_request(req: dict, retriever: ChronoGraphRetriever) -> dict | Non
             "id": req_id,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "serverInfo": {"name": "chronographrag", "version": "0.2.0"},
+                "serverInfo": {"name": "chronographrag", "version": "1.0.0"},
                 "capabilities": {"tools": {}},
             },
         }

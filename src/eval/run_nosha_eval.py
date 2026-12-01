@@ -1,4 +1,4 @@
-"""Stress-test VersionRAG on HistoryQA queries with all commit SHAs stripped (SHA-free natural queries)."""
+"""SHA-free stress test: HistoryQA queries with all commit SHAs stripped."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def run(limit: Optional[int] = None, out_dir: Path = RESULTS_DIR) -> Dict[str, o
                 raw.write({**score_historyqa_item(q, resp), "system": sys_name, "budget": 2000, "question": q["question"]})
 
     by_sys = summarize_by_system_budget(read_raw(raw_path), ("sym_recall", "exact_version", "answer_correct"))
-    summary: Dict[str, object] = {"n_questions": len(subset), "budget": 2000, "raw_file": str(raw_path), "systems": {}}
+    summary: Dict[str, object] = {"n_questions": len(subset), "budget": 2000, "raw_file": raw_path.name, "systems": {}}
     for sys_name in NOSHA_SYSTEMS:
         summary["systems"][sys_name] = by_sys[sys_name]["2000"]
         print(f"[SHA-Free @2k n={len(subset)}] {sys_name}: {summary['systems'][sys_name]}")

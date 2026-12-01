@@ -1,4 +1,4 @@
-"""Phase 4 Upgrade: Evaluate ChronoGraphRAG, Repo-Map baseline, Graph-vs-Reranker ablations, Coupling, and Hot-Cache."""
+"""Evaluate ChronoGraphRAG, the Repo-Map baseline, graph and re-ranker ablations, coupling, and the hot cache."""
 
 from __future__ import annotations
 
@@ -169,7 +169,8 @@ def run(setting: str, questions: str, sections: tuple, limit: int | None, out_di
         "commit_setting": setting,
         "commit_questions": questions,
         "n": {"historyqa": len(hqa), "nosha": len(nosha), "localization": len(loc), "coupling": len(cpl)},
-        "raw_files": {k: str(v) for k, v in raw_paths.items() if k in sections},
+        # raw file names are relative to the summary's own directory (they are written next to it)
+        "raw_files": {k: v.name for k, v in raw_paths.items() if k in sections},
         "historyqa": {},
         "historyqa_by_type_2k": {},
         "nosha_2k": {},

@@ -1,4 +1,4 @@
-"""As-of (leakage-free) evaluation views over an existing VersionRAG / ChronoGraphRAG index.
+"""As-of (leakage-free) evaluation views over an existing ChronoGraphRAG index.
 
 A question derived from commit C (Localization, Coupling) must be answered only from what existed
 *before* C. `AsOfIndex(index_dir).view(repo, C)` returns an `AsOfView` computed at query time from

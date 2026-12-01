@@ -1,4 +1,4 @@
-"""Disk-cached LLM client supporting OpenCode Zen free models and Claude."""
+"""Disk-cached client for local LLMs served by Ollama."""
 
 from __future__ import annotations
 
@@ -9,19 +9,11 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
-from src.config import (
-    ANTHROPIC_API_KEY,
-    CACHE_DB_PATH,
-    LLM_MODEL,
-    LLM_PROVIDER,
-    OPENCODE_API_KEY,
-    OPENCODE_BASE_URL,
-    ensure_dirs,
-)
+from src.config import CACHE_DB_PATH, LLM_MODEL, LLM_PROVIDER, ensure_dirs
 
 
 class LLMUnavailableError(RuntimeError):
-    """Raised when LLM API quota is exhausted or credentials are absent."""
+    """Raised when the LLM server is unreachable or the provider is unsupported."""
 
 
 @dataclass
@@ -49,7 +41,7 @@ class CachedLLMClient:
         self.provider = provider
         self.model = model
         # Sampling settings are sent to the provider and are part of the cache key whenever they
-        # differ from the historical defaults (temperature 0.0, no seed), so cached answers never mix.
+        # differ from the defaults (temperature 0.0, no seed), so cached answers never mix.
         self.temperature = float(temperature)
         self.seed = seed
         self.cache_path = cache_path
@@ -140,51 +132,13 @@ class CachedLLMClient:
         if cached is not None:
             return cached
 
-        if self.provider == "opencode":
-            resp = self._call_opencode(prompt, system, max_tokens)
-        elif self.provider == "anthropic":
-            resp = self._call_anthropic(prompt, system, max_tokens)
-        elif self.provider == "ollama":
+        if self.provider == "ollama":
             resp = self._call_ollama(prompt, system, max_tokens, json_mode=json_mode)
         else:
             raise LLMUnavailableError(f"Unsupported LLM provider: {self.provider}")
 
         self._set_cached(key, system, prompt, resp)
         return resp
-
-    def _call_opencode(self, prompt: str, system: str, max_tokens: int) -> LLMResponse:
-        if not OPENCODE_API_KEY:
-            raise LLMUnavailableError("OPENCODE_API_KEY is not configured.")
-        from openai import OpenAI
-
-        if self._client is None:
-            self._client = OpenAI(api_key=OPENCODE_API_KEY, base_url=OPENCODE_BASE_URL)
-        messages = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-        extra = {"seed": self.seed} if self.seed is not None else {}
-        try:
-            completion = self._client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                max_tokens=max_tokens,
-                temperature=self.temperature,
-                **extra,
-            )
-        except Exception as exc:
-            raise LLMUnavailableError(f"OpenCode API error ({self.model}): {exc}") from exc
-
-        text = completion.choices[0].message.content or ""
-        usage = getattr(completion, "usage", None)
-        return LLMResponse(
-            text=text,
-            model=self.model,
-            provider="opencode",
-            cached=False,
-            tokens_in=getattr(usage, "prompt_tokens", 0) or 0,
-            tokens_out=getattr(usage, "completion_tokens", 0) or 0,
-        )
 
     def _call_ollama(
         self, prompt: str, system: str, max_tokens: int, json_mode: bool = False
@@ -225,30 +179,4 @@ class CachedLLMClient:
             cached=False,
             tokens_in=int(data.get("prompt_eval_count", 0) or 0),
             tokens_out=int(data.get("eval_count", 0) or 0),
-        )
-
-    def _call_anthropic(self, prompt: str, system: str, max_tokens: int) -> LLMResponse:
-        if not ANTHROPIC_API_KEY:
-            raise LLMUnavailableError("ANTHROPIC_API_KEY is not configured.")
-        import anthropic
-
-        client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        try:
-            msg = client.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                temperature=self.temperature,  # the Messages API has no seed parameter
-                system=system or "",
-                messages=[{"role": "user", "content": prompt}],
-            )
-        except Exception as exc:
-            raise LLMUnavailableError(f"Anthropic API error: {exc}") from exc
-        text = "".join(block.text for block in msg.content if hasattr(block, "text"))
-        return LLMResponse(
-            text=text,
-            model=self.model,
-            provider="anthropic",
-            cached=False,
-            tokens_in=getattr(msg.usage, "input_tokens", 0) or 0,
-            tokens_out=getattr(msg.usage, "output_tokens", 0) or 0,
         )

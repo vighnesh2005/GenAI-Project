@@ -1,4 +1,4 @@
-"""Phase 4: Run all baselines and ablations across token budgets with 95% bootstrap CIs."""
+"""Run all baselines and ablations across token budgets with 95% bootstrap CIs."""
 
 from __future__ import annotations
 

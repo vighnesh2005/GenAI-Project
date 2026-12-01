@@ -1,4 +1,4 @@
-"""Fix 2 proof: in the as-of setting no item, edge or commit message from commit C or later can be
+"""As-of isolation: in the as-of setting no item, edge or commit message from commit C or later can be
 returned for a question derived from commit C - for every system, baselines included.
 
 A synthetic git repo is built with version markers in the code and in every commit message, indexed

@@ -4,7 +4,7 @@ For every *.tex in the tables dir: balanced braces, matching begin/end environme
 has as many cells as the tabular column spec, and the caption states an n. Also regenerates the
 tables from a tiny synthetic results dir to check the generator end-to-end.
 
-Run: python -m tests.test_tables_latex [--tables-dir paper/tables]
+Run: python -m tests.test_tables_latex [--tables-dir results/tables]
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from src.config import PAPER_DIR
+from src.config import TABLES_DIR
 
 
 def check_dir(tables_dir: Path) -> int:
@@ -54,7 +54,7 @@ def test_generator_on_synthetic() -> None:
         R.mkdir()
         for name in ("chronograph_summary_asof_answerable_localization-coupling.json", "chronograph_summary_leaky_answerable_localization-coupling.json"):
             (R / name).write_text(json.dumps({"localization": loc, "coupling": cpl}))
-        inp = Inputs(R, R / "archive_original", Path(td) / "nope", Path(td) / "nope0", Path(td) / "b", Path(td) / "b0")
+        inp = Inputs(R, Path(td) / "nope")
         w = generate(inp, Path(td) / "tables", Path(td) / "figs", Path(td) / "R.md")
         assert {"localization.tex", "coupling.tex", "leaky_vs_asof.tex"} <= set(w["tables"]), w
         tex = (Path(td) / "tables" / "localization.tex").read_text()
@@ -64,7 +64,7 @@ def test_generator_on_synthetic() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tables-dir", type=Path, default=PAPER_DIR / "tables")
+    ap.add_argument("--tables-dir", type=Path, default=TABLES_DIR)
     args = ap.parse_args()
     test_generator_on_synthetic()
     print("[PASS] test_generator_on_synthetic")

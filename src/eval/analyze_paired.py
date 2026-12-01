@@ -1,9 +1,9 @@
-"""Paired statistics for the Phase-2 report, computed only from raw result files.
+"""Paired statistics between systems, computed only from raw result files.
 
 For each comparison, rows are paired by question id and a paired bootstrap (1,000 resamples,
-RANDOM_SEED) gives the 95% CI of the mean difference A - B. Writes results/phase2_analysis.json.
+RANDOM_SEED) gives the 95% CI of the mean difference A - B. Writes results/paired_analysis.json.
 
-Run: python -m src.eval.analyze_phase2
+Run: python -m src.eval.analyze_paired
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def main(results_dir: Path = RESULTS_DIR) -> Dict[str, object]:
             "n_rows": len(rows),
         }
     out["llm"] = llm
-    (results_dir / "phase2_analysis.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    (results_dir / "paired_analysis.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     return out
 
 

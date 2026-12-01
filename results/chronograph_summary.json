@@ -15,11 +15,11 @@
     "coupling": 50
   },
   "raw_files": {
-    "historyqa": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_historyqa_raw.jsonl",
-    "nosha": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_nosha_raw.jsonl",
-    "localization": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_localization_raw.jsonl",
-    "coupling": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_coupling_raw.jsonl",
-    "hot_cache": "/home/final_project/Downloads/genai/GENAI-Project/results/chronograph_hotcache_raw.jsonl"
+    "historyqa": "chronograph_historyqa_raw.jsonl",
+    "nosha": "chronograph_nosha_raw.jsonl",
+    "localization": "chronograph_localization_raw.jsonl",
+    "coupling": "chronograph_coupling_raw.jsonl",
+    "hot_cache": "chronograph_hotcache_raw.jsonl"
   },
   "historyqa": {
     "chronographrag": {

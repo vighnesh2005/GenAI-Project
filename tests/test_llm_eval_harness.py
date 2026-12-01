@@ -1,8 +1,8 @@
-"""Fix 5: LLM eval harness configuration (no real LLM is called).
+"""LLM eval harness configuration (no real LLM is called).
 
 - the judge defaults to a model different from the answerer; an identical judge needs allow_same_judge
 - stratified_subset supports per_type=10 (N=40) and rejects impossible sizes
-- temperature/seed reach the provider payload and the cache key (defaults keep the historical key)
+- temperature/seed reach the provider payload and the cache key (defaults keep the default key)
 - 5-question sanity run of run_llm_eval with stubbed LLM calls and a temp cache: rows for all 4
   systems incl. versionrag_flat; summary records answerer, judge, seed, temperature
 
@@ -26,7 +26,7 @@ def test_judge_defaults_differ() -> None:
     assert harness.resolve_judge("ollama", "qwen3:4b", None) == "gemma3:4b"
     assert harness.resolve_judge("ollama", "gemma3:4b", None) == "qwen3:4b"
     assert harness.resolve_judge("ollama", "gemma4:e4b", None) == "qwen3:4b"
-    assert harness.resolve_judge("anthropic", "claude-sonnet-5-5", None) == "claude-haiku-5-5"
+    assert harness.resolve_judge("ollama", "qwen2.5-coder:3b", None) == "qwen3:4b"
     try:
         harness.resolve_judge("ollama", "qwen3:4b", "qwen3:4b")
     except ValueError:

@@ -1,4 +1,4 @@
-"""Phase 3A: Auto-generate HistoryQA benchmark from VersionRAG git lineage."""
+"""Auto-generate the HistoryQA benchmark from the indexed git lineage."""
 
 from __future__ import annotations
 
